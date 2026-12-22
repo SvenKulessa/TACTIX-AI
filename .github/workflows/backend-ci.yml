@@ -1,0 +1,21 @@
+name: Backend CI
+on:
+  push:
+    branches: [forge/backend-hardening-e03-rev2]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: docker build -t tactix-test .
+      - run: |
+          docker run --rm --entrypoint sh -u 0 -v "$PWD/backend/test_gateway.py:/app/backend/test_gateway.py:ro" tactix-test -c 'pip install pytest==8.3.5 httpx==0.28.1 && python -m pytest -q backend/test_gateway.py'
+      - run: |
+          docker run -d --name tactix-smoke -p 127.0.0.1:10000:10000 tactix-test
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:10000/healthz
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:10000/readyz)" = 503
