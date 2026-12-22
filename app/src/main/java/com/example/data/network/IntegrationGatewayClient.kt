@@ -74,9 +74,10 @@ object IntegrationGatewayClient {
         var conn: HttpURLConnection? = null
         try {
             val parsed = URL(urlString)
-            require(parsed.protocol == "https") { "Nur HTTPS-Endpunkte erlaubt." }
+            require(parsed.protocol == "https" && parsed.host == "fc-mobile-27.onrender.com" && parsed.userInfo == null && (parsed.port == -1 || parsed.port == 443)) { "Nur HTTPS-Endpunkte erlaubt." }
             conn = (parsed.openConnection() as HttpURLConnection).apply {
                 requestMethod = method
+                instanceFollowRedirects = false
                 connectTimeout = 5000
                 readTimeout = 6000
                 setRequestProperty("Accept", "application/json")
@@ -92,11 +93,11 @@ object IntegrationGatewayClient {
             }
             val code = conn.responseCode
             val latency = System.currentTimeMillis() - start
-            val state = mapHttpStatusToSyncState(code)
+            val state = if (parsed.path == "/v1/status" && code in 200..299) SyncStateCode.BLOCKED else mapHttpStatusToSyncState(code)
             val detail = when (state) {
                 SyncStateCode.SYNCED -> "HTTP $code in ${latency} ms bestätigt."
                 SyncStateCode.AUTH_REQUIRED -> "HTTP $code — Authentifizierung auf dem Server erforderlich (kein Client-Secret)."
-                SyncStateCode.BLOCKED -> "HTTP $code — Server-Connector / Credentials (Notion/Drive/Supabase) noch PENDING."
+                SyncStateCode.BLOCKED -> "HTTP $code — Integrationen nicht verifiziert oder nicht implementiert."
                 else -> "HTTP $code nach ${latency} ms."
             }
             BackendSyncResult(state, code, latency, detail, checkedAt)
