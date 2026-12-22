@@ -19,6 +19,11 @@ paths:
       security: []
       responses:
         '200': {description: Process alive}
+  /health:
+    get:
+      security: []
+      responses:
+        '200': {description: Legacy health alias}
   /healthz:
     get:
       security: []
