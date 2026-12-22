@@ -1,0 +1,74 @@
+{
+  "schema_version": "1.0",
+  "task_id": "TACTIX_PIXEL_E08_R3_ASSET_PRIVACY",
+  "generated_at_utc": "2026-12-22T20:10:27Z",
+  "current_main_sha": "57dce2b423ee6f625f470fd6386ad0fd20f7c9f1",
+  "app_drawables": [
+    {"path": "app/src/main/res/drawable/ic_launcher_background.xml", "bytes": 183, "dimensions": null, "sha256": "c5ce819c4b56711df2b512f886d89927affbea68510f78fe17f49b43a8157153", "origin": "FIRST_PARTY_XML", "in_github_main": true, "in_apk": true, "privacy_class": "PUBLIC_SAFE"},
+    {"path": "app/src/main/res/drawable/ic_launcher_foreground.xml", "bytes": 287, "dimensions": null, "sha256": "2145a3ce577b8424cd9357455f3271299f028108157daf0158baad76cd4d6e3c", "origin": "FIRST_PARTY_XML", "in_github_main": true, "in_apk": true, "privacy_class": "PUBLIC_SAFE"},
+    {"path": "app/src/main/res/drawable/img_hero_stadium.jpg", "bytes": 850966, "dimensions": "1376x768", "sha256": "a1be40f2b719f36401b274c39811036168e57d29ec0bbd673ac1ca860bfa7f97", "origin": "ORIGINAL_GENERATED_E01", "in_github_main": true, "in_apk": true, "privacy_class": "PUBLIC_SAFE"},
+    {"path": "app/src/main/res/drawable/img_kick_avatar.jpg", "bytes": 460609, "dimensions": "1024x1024", "sha256": "4643f2959013bcd6b80fe3c182c055a3ac940d0a7428af5e207c500cbccb7068", "origin": "ORIGINAL_GENERATED_E01", "in_github_main": true, "in_apk": true, "privacy_class": "PUBLIC_SAFE"},
+    {"path": "app/src/main/res/drawable/img_launcher_tactix.jpg", "bytes": 413836, "dimensions": "1024x1024", "sha256": "d13f4dd699e1863d3a0b48ba7eeaa1fcf72bd2fb2d5c577fefce08c4a2a1bae6", "origin": "ORIGINAL_GENERATED_E01", "in_github_main": true, "in_apk": true, "privacy_class": "PUBLIC_SAFE"},
+    {"path": "app/src/main/res/drawable/img_vision_pitch.jpg", "bytes": 720937, "dimensions": "1376x768", "sha256": "b8e4d7c7ecdf001f951f018aec682aaa7d55a132314e06f325d3dee247607cdd", "origin": "ORIGINAL_GENERATED_E01", "in_github_main": true, "in_apk": true, "privacy_class": "PUBLIC_SAFE"},
+    {"path": "app/src/main/res/drawable/img_r3_home_night_stadium.jpg", "bytes": 807082, "dimensions": "896x1200", "sha256": "3b93e4c5351e12b3ba5c219832d1c0873b09b5b95e2fc0931a2d9fec81fd6950", "origin": "ORIGINAL_GENERATED_E08_R3", "in_github_main": true, "in_apk": true, "privacy_class": "PUBLIC_SAFE_UNBRANDED"},
+    {"path": "app/src/main/res/drawable/img_r3_squad_locker_room.jpg", "bytes": 624445, "dimensions": "896x1200", "sha256": "d89367ef730734966e9c385b49b3849a686888f48c2c2d392f244b0e05eb78b3", "origin": "ORIGINAL_GENERATED_E08_R3", "in_github_main": true, "in_apk": true, "privacy_class": "PUBLIC_SAFE_UNBRANDED"},
+    {"path": "app/src/main/res/drawable/img_r3_vision_science_lab.jpg", "bytes": 833092, "dimensions": "896x1200", "sha256": "cac71b5147f7555440d6fdfe8e68156f81b4540f14bc8bc6c16ca3e5a9cd1464", "origin": "ORIGINAL_GENERATED_E08_R3", "in_github_main": true, "in_apk": true, "privacy_class": "PUBLIC_SAFE_UNBRANDED"},
+    {"path": "app/src/main/res/drawable/img_r3_coach_center.jpg", "bytes": 777504, "dimensions": "896x1200", "sha256": "c218262b812a2f92d5ecc71d8985c4088ddd5af6fa0fcc8af87e1263219dd27e", "origin": "ORIGINAL_GENERATED_E08_R3", "in_github_main": true, "in_apk": true, "privacy_class": "PUBLIC_SAFE_UNBRANDED"}
+  ],
+  "e08_universe7_mockups": [
+    {"path": "docs/e08_universe7/five_mockups/u7s_01_nebula_stadium.jpg", "bytes": 657623, "dimensions": "768x1376", "sha256": "62a889dd5ff2369a83cf773aeaf2fdc27824e907308a142da86512281a003e72", "privacy_class": "ORIGINAL_MOCKUP_UNBRANDED"},
+    {"path": "docs/e08_universe7/five_mockups/u7s_02_golden_locker.jpg", "bytes": 654069, "dimensions": "768x1376", "sha256": "730e36f2477b412e15daeb5e3ad7fc4e4097acc0caf1663bcbdb55f9cd2602e9", "privacy_class": "ORIGINAL_MOCKUP_UNBRANDED"},
+    {"path": "docs/e08_universe7/five_mockups/u7s_03_quantum_lab.jpg", "bytes": 649209, "dimensions": "768x1376", "sha256": "490653dd2bd9cd203f9061b83ec86237a1d6c3ea4f5b140bf9e67a81434abeff", "privacy_class": "ORIGINAL_MOCKUP_UNBRANDED"},
+    {"path": "docs/e08_universe7/five_mockups/u7s_04_emerald_matchday.jpg", "bytes": 740147, "dimensions": "768x1376", "sha256": "95b250b6219927bd7852998cc6d44ad10a35257bf31a338c83aeaaa9402b48ca", "privacy_class": "ORIGINAL_MOCKUP_UNBRANDED"},
+    {"path": "docs/e08_universe7/five_mockups/u7s_05_universe7_arena.jpg", "bytes": 646516, "dimensions": "768x1376", "sha256": "502be6ca646931e22d804282e38ae525baf8a81b2d40479130f0e956b0523a46", "privacy_class": "ORIGINAL_MOCKUP_UNBRANDED"}
+  ],
+  "e08_r3_previews_mirror": [
+    {"path": "docs/e08_r3_cinematic/previews/r3_home_night_stadium.jpg", "bytes": 807082, "dimensions": "896x1200", "sha256": "3b93e4c5351e12b3ba5c219832d1c0873b09b5b95e2fc0931a2d9fec81fd6950", "mirrors": "app/src/main/res/drawable/img_r3_home_night_stadium.jpg"},
+    {"path": "docs/e08_r3_cinematic/previews/r3_squad_locker_room.jpg", "bytes": 624445, "dimensions": "896x1200", "sha256": "d89367ef730734966e9c385b49b3849a686888f48c2c2d392f244b0e05eb78b3", "mirrors": "app/src/main/res/drawable/img_r3_squad_locker_room.jpg"},
+    {"path": "docs/e08_r3_cinematic/previews/r3_vision_science_lab.jpg", "bytes": 833092, "dimensions": "896x1200", "sha256": "cac71b5147f7555440d6fdfe8e68156f81b4540f14bc8bc6c16ca3e5a9cd1464", "mirrors": "app/src/main/res/drawable/img_r3_vision_science_lab.jpg"},
+    {"path": "docs/e08_r3_cinematic/previews/r3_coach_center.jpg", "bytes": 777504, "dimensions": "896x1200", "sha256": "c218262b812a2f92d5ecc71d8985c4088ddd5af6fa0fcc8af87e1263219dd27e", "mirrors": "app/src/main/res/drawable/img_r3_coach_center.jpg"}
+  ],
+  "private_user_originals_restricted": [
+    {
+      "path": "public/assets/aistudio/Screenshot_20261222_203347_a25c8c92.jpg",
+      "bytes": 408888,
+      "dimensions": "720x1600",
+      "sha256": "a25c8c922b447df7761ccc024c1b230c6ac34f219ac1fc2d06efb3d3f5578445",
+      "privacy_class": "PRIVATE_DO_NOT_PUBLISH",
+      "exposure_alert": "PRESENT_ON_PUBLIC_GITHUB_MAIN_57dce2b4_AND_PR3_ab524c6b",
+      "in_apk": false,
+      "in_app_src_main": false,
+      "remediation": "OWNER_ACTION_REQUIRED: git rm + history purge on GitHub main & PR #3 branch. Local .gitignore updated to ignore public/assets/aistudio/."
+    },
+    {
+      "path": "public/assets/aistudio/Screenshot_20261222_203358_0289cb25.jpg",
+      "bytes": 377111,
+      "dimensions": "720x1600",
+      "sha256": "0289cb255480e1385ab0d374c7b6d9d1786200d52cb49b66ecceb6298de98a77",
+      "privacy_class": "PRIVATE_DO_NOT_PUBLISH",
+      "exposure_alert": "PRESENT_ON_PUBLIC_GITHUB_MAIN_57dce2b4_AND_PR3_ab524c6b",
+      "in_apk": false,
+      "in_app_src_main": false,
+      "remediation": "OWNER_ACTION_REQUIRED: git rm + history purge on GitHub main & PR #3 branch. Local .gitignore updated to ignore public/assets/aistudio/."
+    },
+    {
+      "path": "public/assets/aistudio/Screenrecorder-20261222-200212_c2ea2b21.mp4",
+      "bytes": 2810876,
+      "dimensions": null,
+      "sha256": "c2ea2b21755938765e9696c5651e8f8b81c486f9e378e27c7cf6467f931330c2",
+      "privacy_class": "PRIVATE_DO_NOT_PUBLISH",
+      "exposure_alert": "LOCAL_ONLY_NOT_ON_GITHUB_MAIN_OR_PR3",
+      "in_apk": false,
+      "in_app_src_main": false,
+      "remediation": "Keep excluded via .gitignore entry public/assets/aistudio/."
+    }
+  ],
+  "build_artifacts": {
+    "debug_apk": {
+      "path": "app/build/outputs/apk/debug/app-debug.apk",
+      "bytes": 36592204,
+      "sha256": "9646dd8235665127688113bec128fdb6dc16016973a8f150eee08bea8b0aff7b",
+      "private_asset_hits": []
+    }
+  }
+}

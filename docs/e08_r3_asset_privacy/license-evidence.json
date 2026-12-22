@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0",
+  "task_id": "TACTIX_PIXEL_E08_R3_ASSET_PRIVACY",
+  "policy_reference": "docs/policies/licensing.md",
+  "new_public_license_grant_authorized": false,
+  "proposed_commercial_model": "proprietary_first_party_subject_to_owner_selection",
+  "ea_affiliation_implied": false,
+  "third_party_trademarks_in_app_drawables": false,
+  "real_player_likenesses_in_app_drawables": false,
+  "sponsor_logos_in_app_drawables": false,
+  "e08_r3_app_assets_provenance": [
+    {"asset": "img_r3_home_night_stadium.jpg", "origin": "Original AI-generated visual (zero budget, unbranded stadium scene)", "commercial_review": "REQUIRES_OWNER_FINAL_TOS_CHECK_BEFORE_COMMERCIAL_RELEASE"},
+    {"asset": "img_r3_squad_locker_room.jpg", "origin": "Original AI-generated visual (zero budget, unbranded locker room, plain jerseys)", "commercial_review": "REQUIRES_OWNER_FINAL_TOS_CHECK_BEFORE_COMMERCIAL_RELEASE"},
+    {"asset": "img_r3_vision_science_lab.jpg", "origin": "Original AI-generated visual (zero budget, anonymous silhouette, cyan wireframe)", "commercial_review": "REQUIRES_OWNER_FINAL_TOS_CHECK_BEFORE_COMMERCIAL_RELEASE"},
+    {"asset": "img_r3_coach_center.jpg", "origin": "Original AI-generated visual (zero budget, empty glass coaching suite)", "commercial_review": "REQUIRES_OWNER_FINAL_TOS_CHECK_BEFORE_COMMERCIAL_RELEASE"}
+  ],
+  "restricted_reference_screenshots": {
+    "status": "BLOCKED_FROM_PUBLIC_DISTRIBUTION",
+    "reason": "User-attached third-party UI screenshots contain copyrighted/trademarked football jerseys (e.g., club crest/sponsor), real player likeness, and OS status bar metadata.",
+    "embedded_in_apk": false,
+    "embedded_in_app_src_main": false,
+    "public_exposure_defect": "Present on public GitHub main (57dce2b423ee6f625f470fd6386ad0fd20f7c9f1) and PR #3 branch (ab524c6bcbb25b98be79c4bea40903cdaba9cbb0); must be purged by Owner."
+  }
+}
