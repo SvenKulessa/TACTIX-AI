@@ -1,0 +1,69 @@
+name: TACTIX E10 administrative read-only audit
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: tactix-e10-admin-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.repository == 'SvenKulessa/TACTIX-AI' && github.ref == 'refs/heads/tactix-ai-forge/admin-audit-20261222' && github.actor == 'SvenKulessa'
+    environment: TACTIX-AI
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Sanitized GET-only audit
+        env:
+          TACTIX_CONFIG: ${{ secrets.TACTIX_CONFIG }}
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          import json, os, urllib.request, urllib.error
+          token = os.environ.get("TACTIX_CONFIG")
+          if not token:
+              print("TOKEN_PRESENT=FALSE")
+              raise SystemExit(1)
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+          opener = urllib.request.build_opener(NoRedirect())
+          base = "https://api.github.com/repos/SvenKulessa/TACTIX-AI"
+          endpoints = {
+              "REPOSITORY": ("", ["private", "archived", "allow_squash_merge", "allow_merge_commit", "allow_rebase_merge", "delete_branch_on_merge"]),
+              "MAIN": ("/branches/main", ["protected"]),
+              "PROTECTION": ("/branches/main/protection", ["required_status_checks", "enforce_admins", "required_pull_request_reviews", "restrictions", "allow_force_pushes", "allow_deletions"]),
+              "RULESETS": ("/rulesets?per_page=100", []),
+              "ACTIONS": ("/actions/permissions", ["enabled", "allowed_actions"]),
+              "WORKFLOW_PERMISSIONS": ("/actions/permissions/workflow", ["default_workflow_permissions", "can_approve_pull_request_reviews"]),
+              "ENVIRONMENT": ("/environments/TACTIX-AI", ["deployment_branch_policy"]),
+          }
+          failed = False
+          for label, (path, fields) in endpoints.items():
+              try:
+                  req = urllib.request.Request(base + path, method="GET", headers={
+                      "Authorization": "Bearer " + token,
+                      "Accept": "application/vnd.github+json",
+                      "X-GitHub-Api-Version": "2022-11-28",
+                  })
+                  with opener.open(req, timeout=20) as res:
+                      data = json.load(res)
+                      print(label + "_HTTP=" + str(res.status))
+                      if isinstance(data, list):
+                          print(label + "_PAGE_COUNT=" + str(len(data)))
+                      else:
+                          for field in fields:
+                              value = data.get(field)
+                              if isinstance(value, dict):
+                                  value = {k:v for k,v in value.items() if isinstance(v, (bool, int)) or v is None}
+                              elif not isinstance(value, (bool, int, type(None))):
+                                  value = value if value in ("read", "write", "all", "local_only", "selected") else "PRESENT"
+                              print(label + "_" + field.upper() + "=" + json.dumps(value))
+              except urllib.error.HTTPError as exc:
+                  print(label + "_HTTP=" + str(exc.code))
+                  failed = True
+              except Exception:
+                  print(label + "_ERROR=REQUEST_FAILED")
+                  failed = True
+          print("AUDIT_STATUS=" + ("PARTIAL" if failed else "GETS_COMPLETE"))
+          raise SystemExit(1 if failed else 0)
+          PY
