@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0",
+  "task_id": "TACTIX_PIXEL_CINEMATIC_REFINEMENT_E08_R3",
+  "generated_at_utc": "2026-12-22T19:36:10Z",
+  "cost_eur": 0,
+  "storage_stage": "PREVIEW_ONLY_NOT_WIRED_INTO_APP",
+  "app_res_drawable_modified": false,
+  "licensing_attestation": {
+    "all_original_generated": true,
+    "reference_screenshots_embedded_or_copied": false,
+    "real_club_crests": false,
+    "sponsor_logos": false,
+    "real_player_likenesses": false,
+    "readable_third_party_text": false
+  },
+  "previews": [
+    {
+      "screen": "home",
+      "environment": "realistic_night_stadium",
+      "path": "docs/e08_r3_cinematic/previews/r3_home_night_stadium.jpg",
+      "width_px": 896,
+      "height_px": 1200,
+      "bytes": 807082,
+      "sha256": "3b93e4c5351e12b3ba5c219832d1c0873b09b5b95e2fc0931a2d9fec81fd6950",
+      "planned_drawable_after_approval": "app/src/main/res/drawable/img_r3_home_night_stadium.jpg"
+    },
+    {
+      "screen": "squad",
+      "environment": "futuristic_locker_room",
+      "path": "docs/e08_r3_cinematic/previews/r3_squad_locker_room.jpg",
+      "width_px": 896,
+      "height_px": 1200,
+      "bytes": 624445,
+      "sha256": "d89367ef730734966e9c385b49b3849a686888f48c2c2d392f244b0e05eb78b3",
+      "planned_drawable_after_approval": "app/src/main/res/drawable/img_r3_squad_locker_room.jpg"
+    },
+    {
+      "screen": "vision",
+      "environment": "sports_science_lab",
+      "path": "docs/e08_r3_cinematic/previews/r3_vision_science_lab.jpg",
+      "width_px": 896,
+      "height_px": 1200,
+      "bytes": 833092,
+      "sha256": "cac71b5147f7555440d6fdfe8e68156f81b4540f14bc8bc6c16ca3e5a9cd1464",
+      "planned_drawable_after_approval": "app/src/main/res/drawable/img_r3_vision_science_lab.jpg"
+    },
+    {
+      "screen": "coach",
+      "environment": "premium_coaching_center",
+      "path": "docs/e08_r3_cinematic/previews/r3_coach_center.jpg",
+      "width_px": 896,
+      "height_px": 1200,
+      "bytes": 777504,
+      "sha256": "c218262b812a2f92d5ecc71d8985c4088ddd5af6fa0fcc8af87e1263219dd27e",
+      "planned_drawable_after_approval": "app/src/main/res/drawable/img_r3_coach_center.jpg"
+    }
+  ]
+}

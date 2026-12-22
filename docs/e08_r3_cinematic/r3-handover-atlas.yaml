@@ -1,0 +1,99 @@
+schema_version: "1.0"
+task_id: TACTIX_PIXEL_CINEMATIC_REFINEMENT_E08_R3
+orchestrator: ATLAS
+owner: PIXEL
+reviewer: SENTINEL
+advisor: KICK
+design_system: U7S_03
+phase: IMPLEMENTED_AND_VERIFIED_AWAITING_ATLAS_REVIEW
+owner_approval: "Freigegeben (2026-12-22T11:39:28-08:00)"
+release: HOLD
+budget_eur: 0
+
+repository:
+  name: SvenKulessa/TACTIX-AI
+  previous_main_sha: 7dd0a21d33fcfab24d807a3792746c2848f5c984
+  current_main_sha: 286f63b253f62f8bc10a2cc96188000fb610dd6a
+  main_delta_summary: "ahead_by=1 (feat(ui): add confidence interval components and reduced motion support — E08-r1/r2 synced to main)"
+  pr3:
+    state: open
+    merged: false
+    head_sha: ed90e37e480ccb9f95b973692b09d34281bd15b2
+    touched: false
+
+e08_r2_export_evidence:
+  patch_path: docs/e08_universe7/full.patch
+  patch_bytes: 44696
+  patch_sha256: c939fc49fba1c1137ecf02e2780c08bb5a67166f9897b229fcc81bc328107a73
+  android_baseline_tests: "24/24 PASS (from E08-r1/r2 verification)"
+
+e08_r3_implementation_evidence:
+  status: PASS
+  changed_kotlin_files:
+    - app/src/main/java/com/example/ui/components/TactixComponents.kt
+    - app/src/main/java/com/example/ui/components/TactixCharts.kt
+    - app/src/main/java/com/example/ui/screens/DashboardScreen.kt
+    - app/src/main/java/com/example/ui/screens/SquadScreens.kt
+    - app/src/main/java/com/example/ui/screens/VisionMatchScreens.kt
+    - app/src/main/java/com/example/ui/screens/AnalyticsTrainingMarketScreens.kt
+    - app/src/main/java/com/example/ui/screens/CoachScreen.kt
+  added_drawable_assets:
+    - app/src/main/res/drawable/img_r3_home_night_stadium.jpg
+    - app/src/main/res/drawable/img_r3_squad_locker_room.jpg
+    - app/src/main/res/drawable/img_r3_vision_science_lab.jpg
+    - app/src/main/res/drawable/img_r3_coach_center.jpg
+  build_verification:
+    compile_applet: PASS
+    compileDebugKotlin: PASS
+    testDebugUnitTest: "24/24 PASS (DynamicPlayerIntelligenceTest 6/6, ExampleUnitTest 13/13, GoogleAuthConfigRobolectricTest 4/4, ExampleRobolectricTest 1/1)"
+    assembleDebug: PASS
+  apk:
+    path: app/build/outputs/apk/debug/app-debug.apk
+    bytes: 36592204
+    sha256: 9646dd8235665127688113bec128fdb6dc16016973a8f150eee08bea8b0aff7b
+  patch:
+    path: docs/e08_r3_cinematic/full_e08_r3.patch
+    base_sha: 286f63b253f62f8bc10a2cc96188000fb610dd6a
+    bytes: 52955
+    lines: 1107
+    sha256: a10dfc44bc04fafc31786bafb4c7558fb8c13fb5b8439dea7defd4b82caf3890
+
+e08_r3_previews:
+  home:
+    path: docs/e08_r3_cinematic/previews/r3_home_night_stadium.jpg
+    dimensions: 896x1200
+    bytes: 807082
+    sha256: 3b93e4c5351e12b3ba5c219832d1c0873b09b5b95e2fc0931a2d9fec81fd6950
+  squad:
+    path: docs/e08_r3_cinematic/previews/r3_squad_locker_room.jpg
+    dimensions: 896x1200
+    bytes: 624445
+    sha256: d89367ef730734966e9c385b49b3849a686888f48c2c2d392f244b0e05eb78b3
+  vision:
+    path: docs/e08_r3_cinematic/previews/r3_vision_science_lab.jpg
+    dimensions: 896x1200
+    bytes: 833092
+    sha256: cac71b5147f7555440d6fdfe8e68156f81b4540f14bc8bc6c16ca3e5a9cd1464
+  coach:
+    path: docs/e08_r3_cinematic/previews/r3_coach_center.jpg
+    dimensions: 896x1200
+    bytes: 777504
+    sha256: c218262b812a2f92d5ecc71d8985c4088ddd5af6fa0fcc8af87e1263219dd27e
+
+ip_and_security_checks:
+  original_unbranded_assets: true
+  reference_screenshots_copied_or_embedded: false
+  trademarks_or_real_likenesses: false
+  secrets_grep_result: "CLEAN (only 2 descriptive UI text labels mentioning missing NOTION_TOKEN and no client GEMINI_API_KEY)"
+  capital_ai_isolation: true
+  firebase_fail_closed_preserved: true
+  additional_cost_eur: 0
+
+blockers:
+  - "No .git or GitHub write token in container (owner export/local push required for git commits)."
+  - "No NOTION_TOKEN configured in container."
+  - "No physical Android device/ADB attached."
+
+next_gate:
+  action: SENTINEL_AND_ATLAS_REVIEW
+  release_status: HOLD

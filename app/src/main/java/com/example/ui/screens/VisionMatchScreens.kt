@@ -66,6 +66,7 @@ import com.example.data.model.MatchEventEntity
 import com.example.data.model.VideoAssetEntity
 import com.example.ui.CockpitData
 import com.example.ui.VisionAiUiState
+import com.example.ui.components.CinematicEnvironmentBackdrop
 import com.example.ui.components.ConfidenceMeter
 import com.example.ui.components.MatchEventPitchMap
 import com.example.ui.components.SectionHeader
@@ -130,10 +131,14 @@ fun VisionLabScreen(
         "8. KICK KI-Empfehlungen (Gemini)" to "AKTIV"
     )
 
+    CinematicEnvironmentBackdrop(
+        backdropResId = R.drawable.img_r3_vision_science_lab,
+        backdropAlpha = 0.36f,
+        topScrimAlpha = 0.56f,
+        bottomScrimAlpha = 0.96f
+    ) {
     LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(TactixBackground),
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -149,7 +154,7 @@ fun VisionLabScreen(
                 Text(
                     "Gameplay-Import, Screenshot-Analyse & MediaProjection-Architektur",
                     style = MaterialTheme.typography.bodySmall,
-                    color = TactixTextSecondary
+                    color = Color(0xFFCBD5E1)
                 )
             }
         }
@@ -158,19 +163,26 @@ fun VisionLabScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(140.dp)
+                    .height(156.dp)
                     .clip(RoundedCornerShape(16.dp))
             ) {
                 Image(
-                    painter = painterResource(id = R.drawable.img_vision_pitch),
-                    contentDescription = "Computer Vision Spielfeld Overlay",
+                    painter = painterResource(id = R.drawable.img_r3_vision_science_lab),
+                    contentDescription = "Sportwissenschaftliches Biomechanik-Labor ohne Vereinslogos",
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Brush.verticalGradient(listOf(Color.Transparent, TactixBackground.copy(alpha = 0.88f))))
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    TactixBackground.copy(alpha = 0.16f),
+                                    TactixBackground.copy(alpha = 0.90f)
+                                )
+                            )
+                        )
                 )
                 Row(
                     modifier = Modifier
@@ -368,11 +380,12 @@ fun VisionLabScreen(
                     Text(
                         "Wichtig: Private Gameplay-Videos verlassen das Gerät niemals automatisch und werden nicht im öffentlichen GitHub-Repo gespeichert.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = TactixTextMuted
+                        color = Color(0xFFCBD5E1)
                     )
                 }
             }
         }
+    }
     }
 }
 

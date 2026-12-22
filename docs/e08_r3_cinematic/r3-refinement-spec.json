@@ -1,0 +1,88 @@
+{
+  "schema_version": "1.0",
+  "task_id": "TACTIX_PIXEL_CINEMATIC_REFINEMENT_E08_R3",
+  "design_system": "U7S_03_Quantum_Performance_Lab_plus_Cinematic_Environment_Layer",
+  "status": "IMPLEMENTED_AND_VERIFIED",
+  "release": "HOLD",
+  "budget_eur": 0,
+  "base_main_sha": "286f63b253f62f8bc10a2cc96188000fb610dd6a",
+  "pr3_untouched_head": "ed90e37e480ccb9f95b973692b09d34281bd15b2",
+  "design_tokens_preserved": {
+    "background_hex": "#060B14",
+    "surface_hex": "#0F172A",
+    "surface_glass_alpha": 0.70,
+    "primary_cyan_hex": "#06B6D4",
+    "hero_nebula_purple_hex": "#A855F7",
+    "text_primary_hex": "#F8FAFC",
+    "text_secondary_hex": "#CBD5E1",
+    "text_muted_min_hex": "#94A3B8",
+    "card_corner_radius_dp": 16,
+    "min_touch_target_dp": 48,
+    "normal_text_contrast_min": 4.5,
+    "viewports_dp": [360, 393, 412],
+    "reduced_motion_support": true
+  },
+  "screens": {
+    "home": {
+      "target_file": "app/src/main/java/com/example/ui/screens/DashboardScreen.kt",
+      "environment_layer": "realistic_night_stadium",
+      "preview_asset": "docs/e08_r3_cinematic/previews/r3_home_night_stadium.jpg",
+      "planned_changes": [
+        "Subtle full-bleed night stadium backdrop under U7S_03 NebulaAmbientBackdrop with deep #060B14 vertical gradient scrim (top 0.45 -> bottom 0.96 alpha) to guarantee >= 4.5:1 foreground contrast.",
+        "Retain U7S_03 badge, subtle U7S_01 purple hero glow, 5-specialist triad strip, and existing navigation routes unchanged."
+      ]
+    },
+    "squad": {
+      "target_file": "app/src/main/java/com/example/ui/screens/SquadScreens.kt",
+      "environment_layer": "futuristic_locker_room",
+      "preview_asset": "docs/e08_r3_cinematic/previews/r3_squad_locker_room.jpg",
+      "planned_changes": [
+        "Atmospheric digital locker room header/backdrop with #0F172A scrim behind formation & roster tabs.",
+        "Original, license-free player card frame visuals (geometric crest placeholders, metallic slate/cyan rarity border accents, position badges — zero real club crests, zero sponsor logos, zero real player likenesses).",
+        "Keep AttributeRadarCanvas comparison in SquadScreens untouched and offline-first Room data untouched."
+      ]
+    },
+    "vision": {
+      "target_file": "app/src/main/java/com/example/ui/screens/VisionMatchScreens.kt",
+      "environment_layer": "sports_science_lab",
+      "preview_asset": "docs/e08_r3_cinematic/previews/r3_vision_science_lab.jpg",
+      "planned_changes": [
+        "Sports-science biomechanics hero backdrop on Vision overview using the unbranded silhouetted athlete wireframe preview with cyan scrim.",
+        "Preserve existing camera/picker flows, permission handling, and evidence transparency labels (no simulated live metrics)."
+      ]
+    },
+    "analytics": {
+      "target_file": "app/src/main/java/com/example/ui/screens/AnalyticsTrainingMarketScreens.kt",
+      "environment_layer": "U7S_03_Quantum_Performance_Lab_glass_grid",
+      "planned_changes": [
+        "Add interactive AttributeRadarCanvas selector directly in AnalyticsHubScreen (reusing existing TactixCharts.kt component) so users can compare any two squad players or team average vs. selected player.",
+        "Upgrade Teamchemie-Netzwerk card from linear ConfidenceMeter only to an interactive node-link ChemistryNetworkCanvas driven by real DynamicPlayerIntelligence.computeChemistryNetwork(data.squadPlayers) output (null/empty state preserved honestly).",
+        "Keep existing Bayesian 90% ConfidenceIntervalRow, EWMA trend, Matchup-Pressure-Indikator, and EventHeatmapCanvas intact.",
+        "Raise secondary/caption text contrast where TactixTextMuted is used on translucent surfaces."
+      ]
+    },
+    "coach": {
+      "target_file": "app/src/main/java/com/example/ui/screens/CoachScreen.kt",
+      "environment_layer": "premium_coaching_center",
+      "preview_asset": "docs/e08_r3_cinematic/previews/r3_coach_center.jpg",
+      "planned_changes": [
+        "Apply subtle glass coaching center backdrop with dark #060B14 scrim so text contrast stays >= 4.5:1 across all chat states.",
+        "Replace two unlabeled horizontalScroll chip rows (lines 254-287) with clear labeled Role/Persona and Model selector controls showing active description/latency hint and maintaining >= 48.dp touch targets on 360/393/412dp widths.",
+        "Improve empty-thread layout (lines 296-310) by filling unused vertical space with a structured KICK Coaching Center overview card + quick-start tactic prompts grouped by specialist triad.",
+        "Upgrade header subtitle & caption contrast (replace dim TactixTextMuted on line 207 with accessible slate tone).",
+        "Preserve rememberReducedMotion() skip for infinite avatar sweep animation and offline Room chat persistence."
+      ]
+    }
+  },
+  "constraints_verified": {
+    "preserve_existing_navigation": true,
+    "preserve_offline_first": true,
+    "preserve_security_controls": true,
+    "no_fake_live_statistics": true,
+    "no_unlicensed_assets": true,
+    "no_reference_screenshots_embedded": true,
+    "no_paid_generation": true,
+    "no_changes_to_pr3": true,
+    "android_source_modified_before_approval": false
+  }
+}

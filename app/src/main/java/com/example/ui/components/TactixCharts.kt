@@ -23,6 +23,10 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +46,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+import com.example.data.analytics.ChemistryNetworkSummary
 import com.example.data.model.FormationSlot
 import com.example.data.model.MatchEventEntity
 import com.example.data.model.PlayerCardEntity
@@ -549,3 +554,289 @@ fun BalanceMatrixRow(
         )
     }
 }
+
+@Composable
+fun ConfidenceIntervalRow(
+    label: String,
+    mean: Double,
+    lower: Double,
+    upper: Double,
+    minScale: Double = 0.0,
+    maxScale: Double = 100.0,
+    unit: String = "%",
+    accent: Color = TactixPrimary,
+    note: String? = null
+) {
+    val span = (maxScale - minScale).coerceAtLeast(1.0)
+    val fLow = ((lower - minScale) / span).toFloat().coerceIn(0f, 1f)
+    val fHigh = ((upper - minScale) / span).toFloat().coerceIn(fLow, 1f)
+    val fMean = ((mean - minScale) / span).toFloat().coerceIn(0f, 1f)
+
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(label, style = MaterialTheme.typography.bodySmall, color = TactixTextSecondary)
+            Text(
+                text = String.format("%.1f%s (%.1f–%.1f)", mean, unit, lower, upper),
+                style = MaterialTheme.typography.labelSmall,
+                color = accent,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(14.dp)
+                .clip(RoundedCornerShape(7.dp))
+                .background(TactixSurfaceVariant)
+        ) {
+            val h = size.height
+            val w = size.width
+            // 90% uncertainty interval band
+            drawRoundRect(
+                color = accent.copy(alpha = 0.30f),
+                topLeft = Offset(w * fLow, h * 0.2f),
+                size = Size((w * (fHigh - fLow)).coerceAtLeast(4.dp.toPx()), h * 0.6f),
+                cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+            )
+            // Posterior mean marker
+            val cx = (w * fMean).coerceIn(5.dp.toPx(), w - 5.dp.toPx())
+            drawCircle(color = accent, radius = 5.dp.toPx(), center = Offset(cx, h / 2f))
+            drawCircle(color = Color.White, radius = 2.dp.toPx(), center = Offset(cx, h / 2f))
+        }
+        if (!note.isNullOrBlank()) {
+            Text(note, style = MaterialTheme.typography.labelSmall, color = TactixTextMuted)
+        }
+    }
+}
+
+@Composable
+fun EventHeatmapCanvas(
+    events: List<MatchEventEntity>,
+    accent: Color = TactixPrimary,
+    modifier: Modifier = Modifier
+) {
+    val cols = 6
+    val rows = 4
+    val grid = Array(rows) { IntArray(cols) }
+    events.forEach { ev ->
+        val cx = (ev.pitchX * cols).toInt().coerceIn(0, cols - 1)
+        val ry = (ev.pitchY * rows).toInt().coerceIn(0, rows - 1)
+        grid[ry][cx] += 1
+    }
+    val maxCount = grid.maxOfOrNull { it.maxOrNull() ?: 0 }?.coerceAtLeast(1) ?: 1
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .aspectRatio(1.55f)
+            .clip(RoundedCornerShape(14.dp))
+            .background(PitchBase)
+            .border(1.dp, TactixOutline, RoundedCornerShape(14.dp))
+            .testTag("event_heatmap_canvas")
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val pad = 10.dp.toPx()
+            val cw = (size.width - pad * 2) / cols
+            val ch = (size.height - pad * 2) / rows
+            for (r in 0 until rows) {
+                for (c in 0 until cols) {
+                    val count = grid[r][c]
+                    if (count > 0) {
+                        val intensity = (count.toFloat() / maxCount).coerceIn(0.18f, 0.90f)
+                        drawRoundRect(
+                            color = accent.copy(alpha = intensity * 0.65f),
+                            topLeft = Offset(pad + c * cw + 2.dp.toPx(), pad + r * ch + 2.dp.toPx()),
+                            size = Size(cw - 4.dp.toPx(), ch - 4.dp.toPx()),
+                            cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
+                        )
+                    } else {
+                        drawRoundRect(
+                            color = TactixOutline.copy(alpha = 0.22f),
+                            topLeft = Offset(pad + c * cw + 2.dp.toPx(), pad + r * ch + 2.dp.toPx()),
+                            size = Size(cw - 4.dp.toPx(), ch - 4.dp.toPx()),
+                            cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx()),
+                            style = Stroke(0.7.dp.toPx())
+                        )
+                    }
+                }
+            }
+            // Pitch overlay lines
+            drawRoundRect(
+                color = PitchLine,
+                topLeft = Offset(pad, pad),
+                size = Size(size.width - pad * 2, size.height - pad * 2),
+                cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx()),
+                style = Stroke(1.2.dp.toPx())
+            )
+            drawLine(PitchLine, Offset(size.width / 2f, pad), Offset(size.width / 2f, size.height - pad), 1.2.dp.toPx())
+        }
+        StatusBadge(
+            label = "${events.size} EVENTS · DICHTE",
+            accent = accent,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(8.dp)
+        )
+    }
+}
+
+/**
+ * Interactive node-link graph for the squad chemistry network computed by
+ * DynamicPlayerIntelligence.computeChemistryNetwork. Tap a node to inspect links.
+ */
+@Composable
+fun ChemistryNetworkCanvas(
+    squadPlayers: List<PlayerCardEntity>,
+    summary: ChemistryNetworkSummary,
+    accent: Color = Color(0xFF22C55E),
+    modifier: Modifier = Modifier
+) {
+    val ordered = remember(squadPlayers) { squadPlayers.sortedBy { it.squadSlotIndex } }
+    var selectedPlayerId by remember(ordered) { mutableStateOf(ordered.firstOrNull()?.id) }
+    val selectedPlayer = ordered.firstOrNull { it.id == selectedPlayerId }
+    val connectedEdges = remember(summary, selectedPlayerId) {
+        if (selectedPlayerId == null) emptyList()
+        else summary.edges.filter { it.fromPlayerId == selectedPlayerId || it.toPlayerId == selectedPlayerId }
+    }
+
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1.38f)
+                .clip(RoundedCornerShape(14.dp))
+                .background(PitchBase)
+                .border(1.dp, TactixOutline, RoundedCornerShape(14.dp))
+                .testTag("chemistry_network_canvas")
+        ) {
+            val density = LocalDensity.current
+            val widthPx = with(density) { maxWidth.toPx() }
+            val heightPx = with(density) { maxHeight.toPx() }
+            val positions = remember(ordered, widthPx, heightPx) {
+                val cx = widthPx / 2f
+                val cy = heightPx / 2f
+                val rx = (widthPx * 0.37f).coerceAtLeast(1f)
+                val ry = (heightPx * 0.34f).coerceAtLeast(1f)
+                ordered.mapIndexed { idx, player ->
+                    val angle = -PI / 2.0 + (2.0 * PI * idx / ordered.size.coerceAtLeast(1))
+                    player.id to Offset(
+                        x = cx + (rx * cos(angle)).toFloat(),
+                        y = cy + (ry * sin(angle)).toFloat()
+                    )
+                }.toMap()
+            }
+
+            Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(positions, ordered) {
+                        detectTapGestures { tap ->
+                            val hitRadius = 32.dp.toPx()
+                            val hit = ordered.minByOrNull { p ->
+                                val pt = positions[p.id] ?: Offset.Zero
+                                hypot(tap.x - pt.x, tap.y - pt.y)
+                            }
+                            val hitPt = hit?.let { positions[it.id] }
+                            if (hit != null && hitPt != null && hypot(tap.x - hitPt.x, tap.y - hitPt.y) <= hitRadius) {
+                                selectedPlayerId = hit.id
+                            }
+                        }
+                    }
+            ) {
+                // Subtle radar ring
+                drawCircle(
+                    color = TactixOutline.copy(alpha = 0.4f),
+                    radius = size.minDimension * 0.35f,
+                    style = Stroke(1.dp.toPx())
+                )
+                // Draw edges
+                summary.edges.forEach { edge ->
+                    val a = positions[edge.fromPlayerId] ?: return@forEach
+                    val b = positions[edge.toPlayerId] ?: return@forEach
+                    val isHighlighted = selectedPlayerId != null &&
+                        (edge.fromPlayerId == selectedPlayerId || edge.toPlayerId == selectedPlayerId)
+                    val edgeColor = if (isHighlighted) accent else TactixPrimary
+                    val edgeAlpha = if (isHighlighted) (0.45f + 0.50f * edge.strength.toFloat()) else (0.14f + 0.22f * edge.strength.toFloat())
+                    drawLine(
+                        color = edgeColor.copy(alpha = edgeAlpha.coerceIn(0.1f, 0.95f)),
+                        start = a,
+                        end = b,
+                        strokeWidth = if (isHighlighted) (1.8f + 2.2f * edge.strength.toFloat()).dp.toPx() else 1.2.dp.toPx()
+                    )
+                }
+                // Draw player nodes
+                ordered.forEach { p ->
+                    val pt = positions[p.id] ?: return@forEach
+                    val isSelected = p.id == selectedPlayerId
+                    val isNeighbor = connectedEdges.any { it.fromPlayerId == p.id || it.toPlayerId == p.id }
+                    val nodeRadius = if (isSelected) 13.dp.toPx() else if (isNeighbor) 10.dp.toPx() else 8.dp.toPx()
+                    drawCircle(
+                        color = if (isSelected) accent else if (isNeighbor) TactixPrimary else TactixSurfaceVariant,
+                        radius = nodeRadius,
+                        center = pt
+                    )
+                    drawCircle(
+                        color = if (isSelected) Color(0xFFF8FAFC) else accent.copy(alpha = 0.85f),
+                        radius = nodeRadius,
+                        center = pt,
+                        style = Stroke(if (isSelected) 2.2.dp.toPx() else 1.2.dp.toPx())
+                    )
+                }
+            }
+
+            // Compact position labels beside each node
+            ordered.forEach { p ->
+                val pt = positions[p.id] ?: return@forEach
+                Text(
+                    text = p.primaryPosition,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (p.id == selectedPlayerId) Color(0xFFF8FAFC) else Color(0xFFCBD5E1),
+                    fontWeight = if (p.id == selectedPlayerId) FontWeight.Bold else FontWeight.Medium,
+                    modifier = Modifier.offset {
+                        IntOffset((pt.x - 10.dp.toPx()).roundToInt(), (pt.y + 13.dp.toPx()).roundToInt())
+                    }
+                )
+            }
+
+            StatusBadge(
+                label = "${summary.edgeCount} KANTEN · Ø ${String.format("%.0f%%", summary.scorePct)}",
+                accent = accent,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(8.dp)
+            )
+        }
+
+        if (selectedPlayer != null) {
+            val avgLink = if (connectedEdges.isEmpty()) 0.0 else connectedEdges.map { it.strength }.average() * 100.0
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "${selectedPlayer.name} (${selectedPlayer.primaryPosition} · OVR ${selectedPlayer.effectiveOvr})",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFFF8FAFC),
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "${connectedEdges.size} Links · Ø ${String.format("%.0f%%", avgLink)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = accent,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
+

@@ -1,0 +1,68 @@
+{
+  "schema_version": "1.0",
+  "title": "The Game Behind The Game",
+  "duration_seconds": 45,
+  "formats": ["9:16", "16:9"],
+  "style": "cinematic_photorealistic",
+  "assets_policy": "original_licensed_assets_only_no_trademarks_no_real_player_likenesses",
+  "generation_requires_zero_cost_confirmation": true,
+  "publish": false,
+  "label_for_futuristic_elements": "CONCEPT_VISION",
+  "no_unverified_product_claims": true,
+  "scenes": [
+    {
+      "id": "S01",
+      "time": "00-06s",
+      "chapter": "Awakening",
+      "visual": "Nächtliches Fußballstadion, Flutlicht erwacht nacheinander. TACTIX-AI Wortmarke erscheint ruhig vor einem dezenten goldenen und violetten Horizont.",
+      "audio": "Tiefes Stadion-Ambiente, dezenter Synthesizer-Puls.",
+      "overlay_label": "CONCEPT_VISION",
+      "format_notes": {"9:16": "Zentrale vertikale Perspektive auf Mittelkreis", "16:9": "Weitwinkel-Stadionpanorama"}
+    },
+    {
+      "id": "S02",
+      "time": "06-12s",
+      "chapter": "Matchday",
+      "visual": "Anonymisierter Spieler betritt den Spielertunnel Richtung smaragdgrünem Rasen. Feine taktische Passlinien zeichnen sich dezent auf dem Spielfeld ab.",
+      "audio": "Hallende Schritte im Tunnel, leichter Übergang zu rhythmischem Beat.",
+      "overlay_label": "CONCEPT_VISION",
+      "format_notes": {"9:16": "Dynamischer Tiefensog durch den Tunnel", "16:9": "Seitenlinien-Öffnung ins Stadion"}
+    },
+    {
+      "id": "S03",
+      "time": "12-21s",
+      "chapter": "Intelligence",
+      "visual": "Ballbewegungen, Laufwege, Radar-Charts und Heatmaps werden in den barrierefreien 3-Farben-Triaden für KICK, VISION und SCOUT als nachvollziehbare Analyse-Ebenen eingeblendet.",
+      "audio": "Präzise Micro-Clicks synchron zu den Daten-Overlays.",
+      "overlay_label": "CONCEPT_VISION · Externe Analyse",
+      "format_notes": {"9:16": "Gestapelte Pitch- & Radar-Ebenen", "16:9": "Split-View Spielfeld + Telemetry-Panel"}
+    },
+    {
+      "id": "S04",
+      "time": "21-30s",
+      "chapter": "Evolution",
+      "visual": "Dunkles Performance-Lab: Zeitreihen, Formverlauf und Unsicherheitsintervalle (Bayesian Shrinkage & EWMA) werden transparent neben dem experimentellen Matchup-Pressure-Indikator visualisiert.",
+      "audio": "Ruhige analytische Klangfläche, Fokus auf Klarheit.",
+      "overlay_label": "CONCEPT_VISION · Demo-/Modell-Schätzung",
+      "format_notes": {"9:16": "Vertikale Kennzahlen-Kaskade", "16:9": "Analysten-Arbeitsplatz mit Datenpanelen"}
+    },
+    {
+      "id": "S05",
+      "time": "30-40s",
+      "chapter": "Locker Room",
+      "visual": "Ruhige, hochwertige Spielerkabine mit warmen Gold-LEDs. Das Teamchemie-Netzwerk und KICK-Briefings verbinden Taktik, Form und individuelle Trainingsreize.",
+      "audio": "Warme Akkorde, Aufbau zum Finale.",
+      "overlay_label": "CONCEPT_VISION",
+      "format_notes": {"9:16": "Fokus auf Kabinen-Mitte & Tablet-UI", "16:9": "Symmetrische Kabinen-Komposition"}
+    },
+    {
+      "id": "S06",
+      "time": "40-45s",
+      "chapter": "Cliffhanger",
+      "visual": "Die sieben Rollenfarben (Gold, Emerald, Electric Blue, Nebula Purple, Cyan, Solar Orange, Magenta) verschmelzen kurz im Arena-Bogen. Schlusstitel: 'The Game Behind The Game — TACTIX AI'.",
+      "audio": "Klarer Schlusston, Ausklingen im Stadion.",
+      "overlay_label": "CONCEPT_VISION · Kein Release-Versprechen",
+      "format_notes": {"9:16": "Vertikaler Titel-Reveal", "16:9": "Cinematic Widescreen-Titel"}
+    }
+  ]
+}

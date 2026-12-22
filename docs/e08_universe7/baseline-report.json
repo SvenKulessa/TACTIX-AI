@@ -1,0 +1,114 @@
+{
+  "schema_version": "1.0",
+  "task_id": "TACTIX_AI_STUDIO_UNIVERSE7_E08",
+  "project": "FC-MOBILE_27",
+  "repository": "SvenKulessa/TACTIX-AI",
+  "checked_at_utc": "2026-12-22T19:12:28Z",
+  "phase_completed": "phase_2_FIVE_DESIGN_MOCKUPS",
+  "next_gate": "phase_3_WAIT_FOR_OWNER_APPROVAL",
+  "implementation_before_approval": "FORBIDDEN_AND_ENFORCED",
+  "model_verification": {
+    "preferred": "gemini-helium",
+    "observed_runtime_model": "models/gemini-helium",
+    "available": true,
+    "silent_fallback": false
+  },
+  "git_baseline": {
+    "last_ai_studio_export_sha": "7dd0a21d33fcfab24d807a3792746c2848f5c984",
+    "discovery_method": "full_recursive_git_tree_blob_sha_comparison",
+    "current_main_sha": "7dd0a21d33fcfab24d807a3792746c2848f5c984",
+    "main_commit_message": "[TACTIX-AI-FORGE] E06 isolated sync pilot",
+    "main_commit_date": "2026-12-22T18:28:56Z",
+    "previous_main_sha": "742fe15d44cee6ce23c31b71eb81e0830c7882ee",
+    "compare_previous_to_main": {
+      "status": "ahead",
+      "ahead_by": 1,
+      "behind_by": 0,
+      "changed_files": [
+        ".github/workflows/sync-pilot-ci.yml",
+        "sync_pilot/README.md",
+        "sync_pilot/controller.py",
+        "sync_pilot/test_controller.py"
+      ]
+    },
+    "tree_comparison": {
+      "remote_blob_count": 100,
+      "local_scanned_count": 103,
+      "identical_blobs": 100,
+      "only_remote": [],
+      "modified_tracked_files": [],
+      "only_local_platform_files": [
+        "debug.keystore.base64",
+        "gradle/wrapper/gradle-wrapper.jar",
+        "gradlew"
+      ],
+      "excluded_private_or_build": [
+        "app/google-services.json",
+        "app/build/",
+        "public/assets/"
+      ]
+    },
+    "local_git_repo_present": false
+  },
+  "pull_requests": {
+    "pr_5": {
+      "state": "closed",
+      "merged": true,
+      "merge_commit_sha": "7dd0a21d33fcfab24d807a3792746c2848f5c984",
+      "head_sha": "535dff7e7628518b367b4cc9ba5ded5596d7a0f3",
+      "ci_run_id": 51134475499,
+      "ci_status": "completed",
+      "ci_conclusion": "success",
+      "scope": "SYNTHETIC_ISOLATED_PILOT_ONLY",
+      "production_provider_atomicity": "NOT_PROVEN"
+    },
+    "pr_3": {
+      "state": "open",
+      "merged": false,
+      "head_sha": "ed90e37e480ccb9f95b973692b09d34281bd15b2",
+      "base_sha": "742fe15d44cee6ce23c31b71eb81e0830c7882ee",
+      "title": "[TACTIX-AI-FORGE] Backend Readiness E04 und PIXEL Integration E05",
+      "policy": "DO_NOT_OVERWRITE",
+      "reconciliation": "Reconcile with FORGE after SHA admission"
+    }
+  },
+  "existing_app_verified": {
+    "kotlin_compose_material3": true,
+    "room_offline_first": true,
+    "data_modes_demo_offline_live": true,
+    "modules_present": [
+      "DashboardScreen.kt",
+      "SquadScreens.kt",
+      "VisionMatchScreens.kt",
+      "AnalyticsTrainingMarketScreens.kt",
+      "CoachScreen.kt",
+      "KnowledgeHubScreen.kt",
+      "KnowledgeSettingsScreens.kt"
+    ],
+    "firebase_fail_closed": [
+      "GoogleAuthHelper.kt",
+      "AppCheckHelper.kt",
+      "CloudSyncRepository.kt",
+      "FirestoreErrorHandler.kt",
+      "KickAiService.kt"
+    ]
+  },
+  "external_probes": {
+    "notion_manifest_id": "43ec0b86a0478123af6ac894720ca43a",
+    "notion_public_head_status": 200,
+    "notion_authenticated_api_status": "AUTH_REQUIRED_NO_NOTION_TOKEN_IN_ENV",
+    "notion_write_status": "NOT_PERFORMED_FALLBACK_TO_ATLAS_EXPORT",
+    "a2a_investigation": {
+      "protocol": "official_A2A",
+      "capital_ai_credentials_used": false,
+      "synthetic_payloads_only": true,
+      "endpoints": {
+        "MUSE": "NOT_PROVEN_NO_ENDPOINT_OR_AUTH",
+        "Google_AI_Studio": "LOCAL_AGENT_SESSION_ACTIVE_NO_EXTERNAL_A2A_ENDPOINT",
+        "ChatGPT": "NOT_PROVEN_CROSS_CHAT_TRANSPORT_UNVERIFIED"
+      },
+      "live_connection_claimed": false
+    }
+  },
+  "budget_delta_eur": 0
+}

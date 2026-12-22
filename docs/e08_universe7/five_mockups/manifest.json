@@ -1,0 +1,57 @@
+{
+  "design_system": "Universe_7_Soccer",
+  "revision": "E08-r1",
+  "status": "CONCEPT_MOCKUPS_AWAITING_OWNER_APPROVAL",
+  "note": "Alle fünf Visuals sind KI-generierte Konzept-Mockups zur visuellen Richtungsentscheidung. Illustrative Textfragmente innerhalb der Grafiken sind keine echten Spieldaten oder finalen UI-Texte.",
+  "viewports_dp": [360, 393, 412],
+  "required_modules_represented": [
+    "dashboard",
+    "interactive_squad_pitch",
+    "player_comparison",
+    "KICK_coach",
+    "locker_room_intelligence",
+    "mobile_navigation"
+  ],
+  "templates": [
+    {
+      "id": "U7S_01",
+      "name": "Nebula Stadium",
+      "accent": "#A855F7",
+      "environment": "photorealistic_night_stadium",
+      "file": "u7s_01_nebula_stadium.jpg",
+      "primary_focus": "Dashboard & Squad Lab mit kosmischem Flutlicht-Horizont"
+    },
+    {
+      "id": "U7S_02",
+      "name": "Golden Locker Room",
+      "accent": "#EAB308",
+      "environment": "premium_team_locker_room",
+      "file": "u7s_02_golden_locker.jpg",
+      "primary_focus": "KICK Coach, Teamchemie & Formindikatoren in ruhiger Kabinen-Optik"
+    },
+    {
+      "id": "U7S_03",
+      "name": "Quantum Performance Lab",
+      "accent": "#06B6D4",
+      "environment": "futuristic_sports_science_lab",
+      "file": "u7s_03_quantum_lab.jpg",
+      "primary_focus": "VISION, Analytics, Heatmaps & Kalibrierte Unsicherheitsbalken"
+    },
+    {
+      "id": "U7S_04",
+      "name": "Emerald Matchday",
+      "accent": "#22C55E",
+      "environment": "cinematic_player_tunnel",
+      "file": "u7s_04_emerald_matchday.jpg",
+      "primary_focus": "Matchday-Fokus, Pressing-Zonen & experimenteller Matchup-Pressure-Indikator"
+    },
+    {
+      "id": "U7S_05",
+      "name": "Universe 7 Arena",
+      "accent": "#6366F1",
+      "environment": "futuristic_flagship_stadium",
+      "file": "u7s_05_universe7_arena.jpg",
+      "primary_focus": "Flaggschiff-Komposition aller 7 Rollenfarben & Teamchemie-Netzwerk"
+    }
+  ]
+}

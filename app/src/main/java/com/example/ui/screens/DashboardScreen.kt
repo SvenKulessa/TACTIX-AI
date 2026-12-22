@@ -57,15 +57,21 @@ import com.example.R
 import com.example.data.model.DataSourceMode
 import com.example.ui.CockpitData
 import com.example.ui.QuickTipUiState
+import com.example.ui.components.CinematicEnvironmentBackdrop
 import com.example.ui.components.CloudStatusChip
 import com.example.ui.components.ConfidenceMeter
 import com.example.ui.components.DataModeSwitcher
 import com.example.ui.components.KpiTile
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import com.example.ui.components.NebulaAmbientBackdrop
 import com.example.ui.components.QuickRouteChip
 import com.example.ui.components.SectionHeader
+import com.example.ui.components.SpecialistTriadBadge
 import com.example.ui.components.StatusBadge
 import com.example.ui.components.TactixCard
 import com.example.ui.components.VerificationBadge
+import com.example.ui.theme.SpecialistTriad
 import com.example.ui.theme.TactixAnalytics
 import com.example.ui.theme.TactixBackground
 import com.example.ui.theme.TactixMarket
@@ -78,7 +84,9 @@ import com.example.ui.theme.TactixSurfaceVariant
 import com.example.ui.theme.TactixTextMuted
 import com.example.ui.theme.TactixTextSecondary
 import com.example.ui.theme.TactixWarning
+import com.example.ui.theme.U7Purple
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DashboardScreen(
     data: CockpitData,
@@ -100,38 +108,42 @@ fun DashboardScreen(
     val doneToday = data.drills.count { it.completedToday }
     val wins = data.matches.count { it.goalsFor > it.goalsAgainst }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(TactixBackground),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+    CinematicEnvironmentBackdrop(
+        backdropResId = R.drawable.img_r3_home_night_stadium,
+        backdropAlpha = 0.44f,
+        topScrimAlpha = 0.50f,
+        bottomScrimAlpha = 0.96f
     ) {
-        // Compact Top Cockpit Header
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Compact Top Cockpit Header
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "TACTIX AI",
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                            StatusBadge(label = "${activeMode.labelDe} · U7S_03", accent = modeAccent)
+                        }
                         Text(
-                            text = "TACTIX AI",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.onBackground
+                            text = "FC-MOBILE_27 · Quantum Performance Lab",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TactixTextSecondary
                         )
-                        StatusBadge(label = "${activeMode.labelDe} · E03", accent = modeAccent)
                     }
-                    Text(
-                        text = "FC-MOBILE_27 · Performance-Cockpit",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TactixTextSecondary
-                    )
-                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CloudStatusChip(
                         signedIn = isSignedIn,
@@ -181,8 +193,8 @@ fun DashboardScreen(
                             Brush.horizontalGradient(
                                 listOf(
                                     TactixBackground.copy(alpha = 0.94f),
-                                    TactixBackground.copy(alpha = 0.65f),
-                                    Color.Transparent
+                                    TactixBackground.copy(alpha = 0.62f),
+                                    U7Purple.copy(alpha = 0.22f) // subtle U7S_01 Nebula complement
                                 )
                             )
                         )
@@ -193,7 +205,7 @@ fun DashboardScreen(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
-                    StatusBadge(label = "POST-MATCH DEFAULT · OFF-LINE FIRST", accent = TactixPrimary)
+                    StatusBadge(label = "POST-MATCH DEFAULT · OFFLINE FIRST", accent = TactixPrimary)
                     Column {
                         Text(
                             text = "${data.consents.activeFormation} · ${data.teamOvr} OVR",
@@ -207,6 +219,16 @@ fun DashboardScreen(
                             color = TactixTextSecondary
                         )
                     }
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().testTag("specialist_triads_strip"),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                SpecialistTriad.entries.forEach { triad ->
+                    SpecialistTriadBadge(triad = triad)
                 }
             }
         }
@@ -501,5 +523,6 @@ fun DashboardScreen(
             }
             Spacer(modifier = Modifier.height(12.dp))
         }
+    }
     }
 }
