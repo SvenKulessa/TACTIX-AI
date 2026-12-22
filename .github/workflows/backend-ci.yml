@@ -39,7 +39,9 @@ jobs:
             echo "Android command-line tools unavailable on runner"
             exit 1
           fi
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-37"
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --list --channel=3 > /tmp/sdk-packages.txt
+          grep -E 'platforms;android-' /tmp/sdk-packages.txt || true
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --channel=3 "platforms;android-37"
           curl -fsSL https://services.gradle.org/distributions/gradle-9.3.1-bin.zip -o /tmp/gradle.zip
           curl -fsSL https://services.gradle.org/distributions/gradle-9.3.1-bin.zip.sha256 -o /tmp/gradle.sha256
           echo "$(cat /tmp/gradle.sha256)  /tmp/gradle.zip" | sha256sum -c -
