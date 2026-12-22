@@ -32,3 +32,28 @@ def test_missing_claim(monkeypatch):
     monkeypatch.setenv("TACTIX_ALLOWED_UIDS", "owner")
     with patch("backend.tactix_integrations_router.firebase_app"), patch("backend.tactix_integrations_router.auth.verify_id_token", return_value={"uid":"owner"}):
         assert client.get("/v1/notion/pages", headers={"Authorization":"Bearer test"}).status_code == 403
+
+def test_forged_signature():
+    import time
+    import jwt
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from cryptography.hazmat.primitives import serialization
+    from firebase_admin import credentials
+    import firebase_admin
+    from google.auth.credentials import AnonymousCredentials
+
+    class TestCredential(credentials.Base):
+        def get_credential(self):
+            return AnonymousCredentials()
+
+    trusted = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    attacker = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    now = int(time.time())
+    token = jwt.encode({"iss":"https://securetoken.google.com/aifinancial-500208","aud":"aifinancial-500208","sub":"owner","iat":now,"exp":now+300,"auth_time":now,"tactix_access":True}, attacker, algorithm="RS256", headers={"kid":"test"})
+    public = trusted.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo).decode()
+    app = firebase_admin.initialize_app(TestCredential(), {"projectId":"aifinancial-500208"}, name="signature-test")
+    try:
+        with patch("backend.tactix_integrations_router.firebase_app", return_value=app), patch("google.oauth2.id_token._fetch_certs", return_value={"test":public}):
+            assert client.get("/v1/notion/pages", headers={"Authorization":"Bearer "+token}).status_code == 401
+    finally:
+        firebase_admin.delete_app(app)
