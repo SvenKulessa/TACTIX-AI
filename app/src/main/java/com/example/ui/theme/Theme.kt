@@ -42,7 +42,7 @@ private val TactixDarkColorScheme = darkColorScheme(
 val TactixShapes = Shapes(
     extraSmall = RoundedCornerShape(6.dp),
     small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(16.dp),
     large = RoundedCornerShape(18.dp),
     extraLarge = RoundedCornerShape(24.dp)
 )

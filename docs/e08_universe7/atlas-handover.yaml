@@ -1,0 +1,149 @@
+schema_version: "1.0"
+task_id: TACTIX_AI_STUDIO_UNIVERSE7_E08
+project: FC-MOBILE_27
+repository: SvenKulessa/TACTIX-AI
+orchestrator: ATLAS
+design_owner: PIXEL
+reviewer: SENTINEL
+advisors: [KICK, VISION, FORGE, SCOUT, AEGIS]
+language: de-DE
+budget_delta_eur: 0
+
+model:
+  preferred: gemini-helium
+  observed_runtime_model: models/gemini-helium
+  available: true
+  silent_fallback: false
+
+execution_status:
+  phase_1_READBACK_AND_DIFF: DONE
+  phase_2_FIVE_DESIGN_MOCKUPS: DONE
+  phase_3_WAIT_FOR_OWNER_APPROVAL: APPROVED_BY_OWNER
+  phase_4_IMPLEMENT_APPROVED_DESIGN: DONE
+  phase_5_TEST_AND_HANDOVER: DONE
+  implementation_before_approval: NOT_PERFORMED
+
+owner_approval:
+  selected_template: U7S_03
+  brand_hero_complement: U7S_01
+  decision: APPROVED
+  approved_revision: E08-r1
+  approved_by: OWNER
+  source_message: "Freigegeben (2026-12-22T11:20:23-08:00)"
+
+phase_4_implemented_files:
+  - app/src/main/java/com/example/ui/theme/Color.kt
+  - app/src/main/java/com/example/ui/theme/Theme.kt
+  - app/src/main/java/com/example/data/analytics/DynamicPlayerIntelligence.kt
+  - app/src/main/java/com/example/ui/components/TactixComponents.kt
+  - app/src/main/java/com/example/ui/components/TactixCharts.kt
+  - app/src/main/java/com/example/ui/screens/DashboardScreen.kt
+  - app/src/main/java/com/example/ui/screens/AnalyticsTrainingMarketScreens.kt
+  - app/src/main/java/com/example/ui/screens/CoachScreen.kt
+  - app/src/test/java/com/example/DynamicPlayerIntelligenceTest.kt
+
+verification_evidence:
+  compile_applet: PASS
+  compileDebugKotlin: PASS
+  testDebugUnitTest: "PASS (24/24 tests: 6 DynamicPlayerIntelligence, 13 ExampleUnit, 4 GoogleAuthConfigRobolectric, 1 ExampleRobolectric)"
+  assembleDebug: PASS
+  apk_bytes: 32991796
+  apk_sha256: b1f14a5a9357d76eff4a50abec56b300943eeea7c3609267000076052568452f
+  security_grep: CLEAN_SECURITY_GREP
+  pending_pr3_untouched: true
+  physical_device_acceptance: PENDING_OWNER_DEVICE_TEST
+
+remaining_external_gates:
+  - notion_write_requires_authorization_token
+  - video_generation_requires_zero_cost_confirmation
+  - github_push_requires_local_git_or_export
+  - physical_device_acceptance_by_owner
+
+baseline:
+  last_ai_studio_export_sha: 7dd0a21d33fcfab24d807a3792746c2848f5c984
+  current_main_sha: 7dd0a21d33fcfab24d807a3792746c2848f5c984
+  previous_main_sha: 742fe15d44cee6ce23c31b71eb81e0830c7882ee
+  tree_match: "100/100 blobs identical, 0 modified, 0 remote_only"
+  verified_merged_pr5:
+    ci_run: 51134475499
+    ci_conclusion: success
+    scope: SYNTHETIC_ISOLATED_PILOT_ONLY
+    local_tests: "8/8 PASS (0.068s)"
+    production_provider_atomicity: NOT_PROVEN
+  pending_pr3:
+    head_sha: ed90e37e480ccb9f95b973692b09d34281bd15b2
+    state: open
+    merged: false
+    policy: DO_NOT_OVERWRITE
+    reconciliation: Reconcile with FORGE after SHA admission
+
+mockups_delivered:
+  revision: E08-r1
+  viewports_dp: [360, 393, 412]
+  templates:
+    - { id: U7S_01, name: Nebula Stadium, accent: "#A855F7", file: docs/e08_universe7/five_mockups/u7s_01_nebula_stadium.jpg }
+    - { id: U7S_02, name: Golden Locker Room, accent: "#EAB308", file: docs/e08_universe7/five_mockups/u7s_02_golden_locker.jpg }
+    - { id: U7S_03, name: Quantum Performance Lab, accent: "#06B6D4", file: docs/e08_universe7/five_mockups/u7s_03_quantum_lab.jpg }
+    - { id: U7S_04, name: Emerald Matchday, accent: "#22C55E", file: docs/e08_universe7/five_mockups/u7s_04_emerald_matchday.jpg }
+    - { id: U7S_05, name: Universe 7 Arena, accent: "#6366F1", file: docs/e08_universe7/five_mockups/u7s_05_universe7_arena.jpg }
+  pixel_recommendation:
+    primary_ui_candidate: U7S_03
+    brand_hero_complement: U7S_01
+    note: Final decision exclusively belongs to OWNER.
+
+dynamic_player_intelligence_guardrails:
+  mode: external_analysis_only
+  base_card_attributes: immutable
+  separate_model_estimates: true
+  opponent_fear_renamed_to: matchup_pressure_indicator
+  matchup_pressure_status: experimental_proxy_observable_evidence_only
+  planned_algorithms:
+    - exponential_weighted_moving_average
+    - Bayesian_shrinkage
+    - graph_based_team_chemistry
+    - calibrated_matchup_prediction
+    - uncertainty_estimation
+    - source_freshness_weighting
+  forbidden:
+    - modify_EA_game_attributes
+    - inject_into_game_client
+    - automate_gameplay
+    - unauthorized_live_scraping
+    - infer_private_mental_health
+    - treat_social_rumors_as_facts
+
+marketing_video:
+  title: The Game Behind The Game
+  storyboard_file: docs/e08_universe7/video-storyboard.json
+  duration_seconds: 45
+  formats: ["9:16", "16:9"]
+  futuristic_features_label: CONCEPT_VISION
+  generation_status: NOT_GENERATED_REQUIRES_ZERO_COST_CONFIRMATION
+  publish: false
+
+notion:
+  manifest_page_id: 43ec0b86a0478123af6ac894720ca43a
+  evidence_file: docs/e08_universe7/notion-evidence.md
+  public_head_status: 200
+  write_status: NOT_PERFORMED_NO_AUTH_TOKEN
+  fallback: atlas-handover.yaml
+
+a2a_investigation:
+  protocol: official_A2A
+  live_connection_claimed: false
+  synthetic_payloads_only: true
+  capital_ai_credentials_used: false
+  endpoints:
+    MUSE: NOT_PROVEN
+    Google_AI_Studio: LOCAL_SESSION_ONLY_NO_EXTERNAL_A2A_ENDPOINT
+    ChatGPT: NOT_PROVEN
+
+stop_conditions_active:
+  - notion_write_requires_authorization
+  - video_generation_requires_zero_cost_confirmation
+
+next_actions_for_sentinel_and_owner:
+  - SENTINEL review of the 9 Phase 4 Kotlin/test files and verified APK SHA-256 b1f14a5a9357d76eff4a50abec56b300943eeea7c3609267000076052568452f
+  - Owner physical device acceptance test (360dp / 393dp / 412dp viewports, reduced motion toggle, DEMO/OFFLINE/LIVE switch)
+  - Reconcile pending PR #3 (ed90e37e480ccb9f95b973692b09d34281bd15b2) separately with FORGE
+

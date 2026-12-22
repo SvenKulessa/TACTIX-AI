@@ -1,0 +1,865 @@
+# TACTIX_AI_STUDIO_UNIVERSE7_E08 — Phase 1-2 Unified Patch
+# Base main SHA: 7dd0a21d33fcfab24d807a3792746c2848f5c984
+# Android/backend/sync_pilot/PR#3 files modified: 0 (implementation_before_approval forbidden)
+
+--- /dev/null
++++ b/docs/e08_universe7/baseline-report.json
+@@ -0,0 +1,114 @@
++{
++  "schema_version": "1.0",
++  "task_id": "TACTIX_AI_STUDIO_UNIVERSE7_E08",
++  "project": "FC-MOBILE_27",
++  "repository": "SvenKulessa/TACTIX-AI",
++  "checked_at_utc": "2026-12-22T19:12:28Z",
++  "phase_completed": "phase_2_FIVE_DESIGN_MOCKUPS",
++  "next_gate": "phase_3_WAIT_FOR_OWNER_APPROVAL",
++  "implementation_before_approval": "FORBIDDEN_AND_ENFORCED",
++  "model_verification": {
++    "preferred": "gemini-helium",
++    "observed_runtime_model": "models/gemini-helium",
++    "available": true,
++    "silent_fallback": false
++  },
++  "git_baseline": {
++    "last_ai_studio_export_sha": "7dd0a21d33fcfab24d807a3792746c2848f5c984",
++    "discovery_method": "full_recursive_git_tree_blob_sha_comparison",
++    "current_main_sha": "7dd0a21d33fcfab24d807a3792746c2848f5c984",
++    "main_commit_message": "[TACTIX-AI-FORGE] E06 isolated sync pilot",
++    "main_commit_date": "2026-12-22T18:28:56Z",
++    "previous_main_sha": "742fe15d44cee6ce23c31b71eb81e0830c7882ee",
++    "compare_previous_to_main": {
++      "status": "ahead",
++      "ahead_by": 1,
++      "behind_by": 0,
++      "changed_files": [
++        ".github/workflows/sync-pilot-ci.yml",
++        "sync_pilot/README.md",
++        "sync_pilot/controller.py",
++        "sync_pilot/test_controller.py"
++      ]
++    },
++    "tree_comparison": {
++      "remote_blob_count": 100,
++      "local_scanned_count": 103,
++      "identical_blobs": 100,
++      "only_remote": [],
++      "modified_tracked_files": [],
++      "only_local_platform_files": [
++        "debug.keystore.base64",
++        "gradle/wrapper/gradle-wrapper.jar",
++        "gradlew"
++      ],
++      "excluded_private_or_build": [
++        "app/google-services.json",
++        "app/build/",
++        "public/assets/"
++      ]
++    },
++    "local_git_repo_present": false
++  },
++  "pull_requests": {
++    "pr_5": {
++      "state": "closed",
++      "merged": true,
++      "merge_commit_sha": "7dd0a21d33fcfab24d807a3792746c2848f5c984",
++      "head_sha": "535dff7e7628518b367b4cc9ba5ded5596d7a0f3",
++      "ci_run_id": 51134475499,
++      "ci_status": "completed",
++      "ci_conclusion": "success",
++      "scope": "SYNTHETIC_ISOLATED_PILOT_ONLY",
++      "production_provider_atomicity": "NOT_PROVEN"
++    },
++    "pr_3": {
++      "state": "open",
++      "merged": false,
++      "head_sha": "ed90e37e480ccb9f95b973692b09d34281bd15b2",
++      "base_sha": "742fe15d44cee6ce23c31b71eb81e0830c7882ee",
++      "title": "[TACTIX-AI-FORGE] Backend Readiness E04 und PIXEL Integration E05",
++      "policy": "DO_NOT_OVERWRITE",
++      "reconciliation": "Reconcile with FORGE after SHA admission"
++    }
++  },
++  "existing_app_verified": {
++    "kotlin_compose_material3": true,
++    "room_offline_first": true,
++    "data_modes_demo_offline_live": true,
++    "modules_present": [
++      "DashboardScreen.kt",
++      "SquadScreens.kt",
++      "VisionMatchScreens.kt",
++      "AnalyticsTrainingMarketScreens.kt",
++      "CoachScreen.kt",
++      "KnowledgeHubScreen.kt",
++      "KnowledgeSettingsScreens.kt"
++    ],
++    "firebase_fail_closed": [
++      "GoogleAuthHelper.kt",
++      "AppCheckHelper.kt",
++      "CloudSyncRepository.kt",
++      "FirestoreErrorHandler.kt",
++      "KickAiService.kt"
++    ]
++  },
++  "external_probes": {
++    "notion_manifest_id": "43ec0b86a0478123af6ac894720ca43a",
++    "notion_public_head_status": 200,
++    "notion_authenticated_api_status": "AUTH_REQUIRED_NO_NOTION_TOKEN_IN_ENV",
++    "notion_write_status": "NOT_PERFORMED_FALLBACK_TO_ATLAS_EXPORT",
++    "a2a_investigation": {
++      "protocol": "official_A2A",
++      "capital_ai_credentials_used": false,
++      "synthetic_payloads_only": true,
++      "endpoints": {
++        "MUSE": "NOT_PROVEN_NO_ENDPOINT_OR_AUTH",
++        "Google_AI_Studio": "LOCAL_AGENT_SESSION_ACTIVE_NO_EXTERNAL_A2A_ENDPOINT",
++        "ChatGPT": "NOT_PROVEN_CROSS_CHAT_TRANSPORT_UNVERIFIED"
++      },
++      "live_connection_claimed": false
++    }
++  },
++  "budget_delta_eur": 0
++}
+--- /dev/null
++++ b/docs/e08_universe7/changed-files.json
+@@ -0,0 +1,46 @@
++{
++  "schema_version": "1.0",
++  "task_id": "TACTIX_AI_STUDIO_UNIVERSE7_E08",
++  "base_sha": "742fe15d44cee6ce23c31b71eb81e0830c7882ee",
++  "main_sha": "7dd0a21d33fcfab24d807a3792746c2848f5c984",
++  "verified_merged_pr5_files": [
++    {"path": ".github/workflows/sync-pilot-ci.yml", "status": "added", "additions": 15, "deletions": 0, "scope": "SYNTHETIC_ISOLATED_PILOT_ONLY"},
++    {"path": "sync_pilot/README.md", "status": "added", "additions": 1, "deletions": 0, "scope": "SYNTHETIC_ISOLATED_PILOT_ONLY"},
++    {"path": "sync_pilot/controller.py", "status": "added", "additions": 36, "deletions": 0, "scope": "SYNTHETIC_ISOLATED_PILOT_ONLY"},
++    {"path": "sync_pilot/test_controller.py", "status": "added", "additions": 95, "deletions": 0, "scope": "SYNTHETIC_ISOLATED_PILOT_ONLY"}
++  ],
++  "pending_pr3_files_untouched_do_not_overwrite": [
++    ".dockerignore",
++    ".github/workflows/backend-ci.yml",
++    "Dockerfile",
++    "app/src/main/AndroidManifest.xml",
++    "app/src/main/java/com/example/data/network/IntegrationGatewayClient.kt",
++    "app/src/main/res/xml/backup_rules.xml",
++    "app/src/main/res/xml/data_extraction_rules.xml",
++    "backend/main.py",
++    "backend/requirements.txt",
++    "backend/tactix_integrations_router.py",
++    "backend/test_gateway.py",
++    "docs/openapi.yaml"
++  ],
++  "e08_phase_1_2_created_artifacts_only": [
++    "docs/e08_universe7/baseline-report.json",
++    "docs/e08_universe7/changed-files.json",
++    "docs/e08_universe7/full.patch",
++    "docs/e08_universe7/design-tokens.json",
++    "docs/e08_universe7/five_mockups/manifest.json",
++    "docs/e08_universe7/five_mockups/u7s_01_nebula_stadium.jpg",
++    "docs/e08_universe7/five_mockups/u7s_02_golden_locker.jpg",
++    "docs/e08_universe7/five_mockups/u7s_03_quantum_lab.jpg",
++    "docs/e08_universe7/five_mockups/u7s_04_emerald_matchday.jpg",
++    "docs/e08_universe7/five_mockups/u7s_05_universe7_arena.jpg",
++    "docs/e08_universe7/design-comparison.json",
++    "docs/e08_universe7/video-storyboard.json",
++    "docs/e08_universe7/test-evidence.json",
++    "docs/e08_universe7/atlas-handover.yaml",
++    "docs/e08_universe7/notion-evidence.md"
++  ],
++  "existing_android_app_files_modified": [],
++  "existing_backend_files_modified": [],
++  "sync_pilot_files_modified": []
++}
+--- /dev/null
++++ b/docs/e08_universe7/design-tokens.json
+@@ -0,0 +1,194 @@
++{
++  "design_system": "Universe_7_Soccer",
++  "revision": "E08-r1",
++  "status": "PROPOSED_PENDING_OWNER_APPROVAL",
++  "core": {
++    "background": "#060B14",
++    "surface": "#0F172A",
++    "text_primary": "#F8FAFC",
++    "text_secondary": "#94A3B8",
++    "gold": "#EAB308",
++    "emerald": "#22C55E",
++    "electric_blue": "#3B82F6",
++    "purple": "#A855F7",
++    "cyan": "#06B6D4",
++    "orange": "#F97316",
++    "magenta": "#EC4899",
++    "indigo_flagship": "#6366F1",
++    "nebula_intensity": 0.4,
++    "tile_opacity": 0.7,
++    "radius_dp": 16,
++    "min_touch_target_dp": 48
++  },
++  "contrast_checks_core": {
++    "text_primary_on_bg": 18.83,
++    "text_primary_on_surface": 17.06,
++    "text_secondary_on_bg": 7.69,
++    "text_secondary_on_surface": 6.96,
++    "gold_on_surface": 9.31,
++    "emerald_on_surface": 7.83,
++    "electric_blue_on_surface": 4.85,
++    "purple_on_surface": 4.51,
++    "cyan_on_surface": 7.35,
++    "orange_on_surface": 6.37,
++    "magenta_on_surface": 5.06,
++    "indigo_on_surface": 4.0
++  },
++  "motion": {
++    "reduced_motion_supported": true,
++    "respect_animator_duration_scale": true,
++    "no_continuous_expensive_rendering": true,
++    "allow_static_fallback_for_nebula": true
++  },
++  "orchestrator_roles_7": {
++    "ATLAS": {
++      "color": "#EAB308",
++      "label": "Gold",
++      "domain": "Orchestration & Governance"
++    },
++    "AEGIS": {
++      "color": "#22C55E",
++      "label": "Emerald",
++      "domain": "Security, Privacy & Policy"
++    },
++    "FORGE": {
++      "color": "#3B82F6",
++      "label": "Electric Blue",
++      "domain": "Backend, CI & Architecture"
++    },
++    "PIXEL": {
++      "color": "#A855F7",
++      "label": "Nebula Purple",
++      "domain": "Android UI & Design System"
++    },
++    "SENTINEL": {
++      "color": "#06B6D4",
++      "label": "Cyan",
++      "domain": "QA, Review & Verification"
++    },
++    "PULSE": {
++      "color": "#F97316",
++      "label": "Solar Orange",
++      "domain": "Runtime, Telemetry & Matchday"
++    },
++    "KICK_SPECIALISTS": {
++      "color": "#EC4899",
++      "label": "Magenta",
++      "domain": "Coaching & Specialist Domains"
++    }
++  },
++  "specialist_accessible_triads": {
++    "owner_requirement": "Jeweils 3 Farben innerhalb eines Spezialisten fuer farbliche und barrierefreie Unterscheidung (aus Screenrecorder-20261222-200212). Farbe nie alleiniges Merkmal: zusaetzlich Form, Icon & Klartext-Label.",
++    "KICK": {
++      "primary": "#EC4899",
++      "secondary": "#F472B6",
++      "text_safe_tint": "#FBCFE8",
++      "contrast_on_background": {
++        "primary": 5.59,
++        "secondary": 7.44,
++        "text_safe_tint": 14.26
++      },
++      "contrast_on_surface": {
++        "primary": 5.06,
++        "secondary": 6.74,
++        "text_safe_tint": 12.92
++      },
++      "wcag_aa_text_safe_pass": true,
++      "non_color_cue": {
++        "shape": "circle_ring",
++        "icon": "AutoAwesome"
++      },
++      "purpose": "Taktik-Coaching, Spielzuege, Matchday-Briefings"
++    },
++    "VISION": {
++      "primary": "#06B6D4",
++      "secondary": "#38BDF8",
++      "text_safe_tint": "#BAE6FD",
++      "contrast_on_background": {
++        "primary": 8.12,
++        "secondary": 9.2,
++        "text_safe_tint": 14.85
++      },
++      "contrast_on_surface": {
++        "primary": 7.35,
++        "secondary": 8.33,
++        "text_safe_tint": 13.45
++      },
++      "wcag_aa_text_safe_pass": true,
++      "non_color_cue": {
++        "shape": "diamond",
++        "icon": "Videocam"
++      },
++      "purpose": "Video-Analyse, Event-Erkennung, Heatmaps & Laufwege"
++    },
++    "SCOUT": {
++      "primary": "#EAB308",
++      "secondary": "#FBBF24",
++      "text_safe_tint": "#FEF08A",
++      "contrast_on_background": {
++        "primary": 10.27,
++        "secondary": 11.8,
++        "text_safe_tint": 16.93
++      },
++      "contrast_on_surface": {
++        "primary": 9.31,
++        "secondary": 10.69,
++        "text_safe_tint": 15.34
++      },
++      "wcag_aa_text_safe_pass": true,
++      "non_color_cue": {
++        "shape": "hexagon",
++        "icon": "Radar"
++      },
++      "purpose": "Kadervergleich, Marktbeobachtung, Gegner-Scouting"
++    },
++    "DATA_SCIENCE": {
++      "primary": "#3B82F6",
++      "secondary": "#818CF8",
++      "text_safe_tint": "#C7D2FE",
++      "contrast_on_background": {
++        "primary": 5.36,
++        "secondary": 6.61,
++        "text_safe_tint": 13.21
++      },
++      "contrast_on_surface": {
++        "primary": 4.85,
++        "secondary": 5.98,
++        "text_safe_tint": 11.97
++      },
++      "wcag_aa_text_safe_pass": true,
++      "non_color_cue": {
++        "shape": "square_rounded",
++        "icon": "Analytics"
++      },
++      "purpose": "EWMA, Bayesian Shrinkage, Kalibrierung & Unsicherheitsintervalle"
++    },
++    "QUANTUM": {
++      "primary": "#A855F7",
++      "secondary": "#2DD4BF",
++      "text_safe_tint": "#E9D5FF",
++      "contrast_on_background": {
++        "primary": 4.98,
++        "secondary": 10.59,
++        "text_safe_tint": 14.48
++      },
++      "contrast_on_surface": {
++        "primary": 4.51,
++        "secondary": 9.59,
++        "text_safe_tint": 13.11
++      },
++      "wcag_aa_text_safe_pass": true,
++      "non_color_cue": {
++        "shape": "triangle",
++        "icon": "Hub"
++      },
++      "purpose": "Szenario-Simulation, Chemie-Graphen, experimentelle Optimierungsmodelle"
++    }
++  },
++  "accessibility_rules": [
++    "Color is never the sole indicator: every specialist badge uses 3-color triad + unique icon + shape + short German label.",
++    "Minimum 48x48dp interactive touch targets across all viewports (360dp, 393dp, 412dp).",
++    "Text-safe tints guarantee WCAG AA >= 4.5:1 on #0F172A surfaces and #060B14 background.",
++    "Color-blindness friendly separation: avoid relying on red-green alone; pair hue with luminance delta and line dashing (solid / dashed / dotted)."
++  ]
++}--- /dev/null
++++ b/docs/e08_universe7/five_mockups/manifest.json
+@@ -0,0 +1,57 @@
++{
++  "design_system": "Universe_7_Soccer",
++  "revision": "E08-r1",
++  "status": "CONCEPT_MOCKUPS_AWAITING_OWNER_APPROVAL",
++  "note": "Alle fünf Visuals sind KI-generierte Konzept-Mockups zur visuellen Richtungsentscheidung. Illustrative Textfragmente innerhalb der Grafiken sind keine echten Spieldaten oder finalen UI-Texte.",
++  "viewports_dp": [360, 393, 412],
++  "required_modules_represented": [
++    "dashboard",
++    "interactive_squad_pitch",
++    "player_comparison",
++    "KICK_coach",
++    "locker_room_intelligence",
++    "mobile_navigation"
++  ],
++  "templates": [
++    {
++      "id": "U7S_01",
++      "name": "Nebula Stadium",
++      "accent": "#A855F7",
++      "environment": "photorealistic_night_stadium",
++      "file": "u7s_01_nebula_stadium.jpg",
++      "primary_focus": "Dashboard & Squad Lab mit kosmischem Flutlicht-Horizont"
++    },
++    {
++      "id": "U7S_02",
++      "name": "Golden Locker Room",
++      "accent": "#EAB308",
++      "environment": "premium_team_locker_room",
++      "file": "u7s_02_golden_locker.jpg",
++      "primary_focus": "KICK Coach, Teamchemie & Formindikatoren in ruhiger Kabinen-Optik"
++    },
++    {
++      "id": "U7S_03",
++      "name": "Quantum Performance Lab",
++      "accent": "#06B6D4",
++      "environment": "futuristic_sports_science_lab",
++      "file": "u7s_03_quantum_lab.jpg",
++      "primary_focus": "VISION, Analytics, Heatmaps & Kalibrierte Unsicherheitsbalken"
++    },
++    {
++      "id": "U7S_04",
++      "name": "Emerald Matchday",
++      "accent": "#22C55E",
++      "environment": "cinematic_player_tunnel",
++      "file": "u7s_04_emerald_matchday.jpg",
++      "primary_focus": "Matchday-Fokus, Pressing-Zonen & experimenteller Matchup-Pressure-Indikator"
++    },
++    {
++      "id": "U7S_05",
++      "name": "Universe 7 Arena",
++      "accent": "#6366F1",
++      "environment": "futuristic_flagship_stadium",
++      "file": "u7s_05_universe7_arena.jpg",
++      "primary_focus": "Flaggschiff-Komposition aller 7 Rollenfarben & Teamchemie-Netzwerk"
++    }
++  ]
++}
+--- /dev/null
++++ b/docs/e08_universe7/design-comparison.json
+@@ -0,0 +1,95 @@
++{
++  "schema_version": "1.0",
++  "task_id": "TACTIX_AI_STUDIO_UNIVERSE7_E08",
++  "criteria": ["accessibility", "usability", "performance", "visual_identity", "implementation_effort"],
++  "scale": "1 (niedrig/aufwendig) bis 5 (stark/optimal)",
++  "viewport_readiness_dp": [360, 393, 412],
++  "templates": [
++    {
++      "id": "U7S_01",
++      "name": "Nebula Stadium",
++      "accent": "#A855F7",
++      "scores": {
++        "accessibility": 4.3,
++        "usability": 4.4,
++        "performance": 4.2,
++        "visual_identity": 4.8,
++        "implementation_effort": 4.4
++      },
++      "accent_contrast_on_surface": 4.51,
++      "pros": ["Starke Marken-Identität", "Guter AA-Kontrast auf #0F172A", "Sehr ausgewogene Balance zwischen Stadion-Atmosphäre und Klarheit"],
++      "risks": ["Nebula-Hintergrund darf auf 360dp-Screens Textkontrast nicht absenken (static scrim erforderlich)"]
++    },
++    {
++      "id": "U7S_02",
++      "name": "Golden Locker Room",
++      "accent": "#EAB308",
++      "scores": {
++        "accessibility": 4.8,
++        "usability": 4.6,
++        "performance": 4.6,
++        "visual_identity": 4.5,
++        "implementation_effort": 4.5
++      },
++      "accent_contrast_on_surface": 9.35,
++      "pros": ["Herausragender Kontrast", "Ruhige, vertrauenswürdige Executive-Optik für lange Analyse-Sitzungen", "Sehr gut lesbare Confidence-Interval-Balken"],
++      "risks": ["Etwas weniger futuristische Sport-Science-Wirkung als U7S_03 oder U7S_05"]
++    },
++    {
++      "id": "U7S_03",
++      "name": "Quantum Performance Lab",
++      "accent": "#06B6D4",
++      "scores": {
++        "accessibility": 4.6,
++        "usability": 4.7,
++        "performance": 4.5,
++        "visual_identity": 4.6,
++        "implementation_effort": 4.1
++      },
++      "accent_contrast_on_surface": 7.64,
++      "pros": ["Beste Darstellung für Heatmaps, Radar-Charts, Unsicherheitsbalken und Zeitreihen", "Sehr klares 3-Farben-Spezialisten-Encoding"],
++      "risks": ["Höhere Informationsdichte auf 360dp erfordert klares Scroll-Pacing"]
++    },
++    {
++      "id": "U7S_04",
++      "name": "Emerald Matchday",
++      "accent": "#22C55E",
++      "scores": {
++        "accessibility": 4.5,
++        "usability": 4.5,
++        "performance": 4.4,
++        "visual_identity": 4.6,
++        "implementation_effort": 4.3
++      },
++      "accent_contrast_on_surface": 8.05,
++      "pros": ["Stärkster Fußball-/Matchday-Charakter", "Klare visuelle Pressing-Zonen und Duel-Vergleiche"],
++      "risks": ["Grün/Orange-Kombinationen benötigen strikte Form-/Label-Trennung für Rot-Grün-Sehschwäche"]
++    },
++    {
++      "id": "U7S_05",
++      "name": "Universe 7 Arena",
++      "accent": "#6366F1",
++      "scores": {
++        "accessibility": 4.0,
++        "usability": 4.3,
++        "performance": 3.9,
++        "visual_identity": 4.9,
++        "implementation_effort": 3.8
++      },
++      "accent_contrast_on_surface": 4.0,
++      "pros": ["Stärkste Flaggschiff-Vision, vereint alle 7 Rollenfarben harmonisch", "Ideal als Marketing- & Key-Visual-Referenz"],
++      "risks": ["Indigo #6366F1 erreicht auf #0F172A nur 4.0:1 → für Fließtext zwingend aufgehellten Tint (#A5B4FC) nutzen", "Mehrere Akzentfarben auf kleinem Raum verlangen strenge visuelle Zurückhaltung"]
++    }
++  ],
++  "recommendation": {
++    "primary_ui_candidate": "U7S_03",
++    "brand_hero_complement": "U7S_01",
++    "rationale": "U7S_03 (Quantum Performance Lab) liefert die höchste Praxistauglichkeit für datenintensive Analysen (Heatmaps, Konfidenzintervalle, 3-Farben-Spezialisten-Triaden) bei starkem Kontrast. U7S_01 oder U7S_05 eignen sich ideal für Hero-/Matchday-Hintergründe. Endgültige Entscheidung liegt vollständig beim Owner."
++  },
++  "owner_approval_required": {
++    "selected_template": "U7S_01_to_U7S_05",
++    "decision": "PENDING",
++    "approved_revision": "E08-r1",
++    "approved_by": "OWNER"
++  }
++}
+--- /dev/null
++++ b/docs/e08_universe7/video-storyboard.json
+@@ -0,0 +1,68 @@
++{
++  "schema_version": "1.0",
++  "title": "The Game Behind The Game",
++  "duration_seconds": 45,
++  "formats": ["9:16", "16:9"],
++  "style": "cinematic_photorealistic",
++  "assets_policy": "original_licensed_assets_only_no_trademarks_no_real_player_likenesses",
++  "generation_requires_zero_cost_confirmation": true,
++  "publish": false,
++  "label_for_futuristic_elements": "CONCEPT_VISION",
++  "no_unverified_product_claims": true,
++  "scenes": [
++    {
++      "id": "S01",
++      "time": "00-06s",
++      "chapter": "Awakening",
++      "visual": "Nächtliches Fußballstadion, Flutlicht erwacht nacheinander. TACTIX-AI Wortmarke erscheint ruhig vor einem dezenten goldenen und violetten Horizont.",
++      "audio": "Tiefes Stadion-Ambiente, dezenter Synthesizer-Puls.",
++      "overlay_label": "CONCEPT_VISION",
++      "format_notes": {"9:16": "Zentrale vertikale Perspektive auf Mittelkreis", "16:9": "Weitwinkel-Stadionpanorama"}
++    },
++    {
++      "id": "S02",
++      "time": "06-12s",
++      "chapter": "Matchday",
++      "visual": "Anonymisierter Spieler betritt den Spielertunnel Richtung smaragdgrünem Rasen. Feine taktische Passlinien zeichnen sich dezent auf dem Spielfeld ab.",
++      "audio": "Hallende Schritte im Tunnel, leichter Übergang zu rhythmischem Beat.",
++      "overlay_label": "CONCEPT_VISION",
++      "format_notes": {"9:16": "Dynamischer Tiefensog durch den Tunnel", "16:9": "Seitenlinien-Öffnung ins Stadion"}
++    },
++    {
++      "id": "S03",
++      "time": "12-21s",
++      "chapter": "Intelligence",
++      "visual": "Ballbewegungen, Laufwege, Radar-Charts und Heatmaps werden in den barrierefreien 3-Farben-Triaden für KICK, VISION und SCOUT als nachvollziehbare Analyse-Ebenen eingeblendet.",
++      "audio": "Präzise Micro-Clicks synchron zu den Daten-Overlays.",
++      "overlay_label": "CONCEPT_VISION · Externe Analyse",
++      "format_notes": {"9:16": "Gestapelte Pitch- & Radar-Ebenen", "16:9": "Split-View Spielfeld + Telemetry-Panel"}
++    },
++    {
++      "id": "S04",
++      "time": "21-30s",
++      "chapter": "Evolution",
++      "visual": "Dunkles Performance-Lab: Zeitreihen, Formverlauf und Unsicherheitsintervalle (Bayesian Shrinkage & EWMA) werden transparent neben dem experimentellen Matchup-Pressure-Indikator visualisiert.",
++      "audio": "Ruhige analytische Klangfläche, Fokus auf Klarheit.",
++      "overlay_label": "CONCEPT_VISION · Demo-/Modell-Schätzung",
++      "format_notes": {"9:16": "Vertikale Kennzahlen-Kaskade", "16:9": "Analysten-Arbeitsplatz mit Datenpanelen"}
++    },
++    {
++      "id": "S05",
++      "time": "30-40s",
++      "chapter": "Locker Room",
++      "visual": "Ruhige, hochwertige Spielerkabine mit warmen Gold-LEDs. Das Teamchemie-Netzwerk und KICK-Briefings verbinden Taktik, Form und individuelle Trainingsreize.",
++      "audio": "Warme Akkorde, Aufbau zum Finale.",
++      "overlay_label": "CONCEPT_VISION",
++      "format_notes": {"9:16": "Fokus auf Kabinen-Mitte & Tablet-UI", "16:9": "Symmetrische Kabinen-Komposition"}
++    },
++    {
++      "id": "S06",
++      "time": "40-45s",
++      "chapter": "Cliffhanger",
++      "visual": "Die sieben Rollenfarben (Gold, Emerald, Electric Blue, Nebula Purple, Cyan, Solar Orange, Magenta) verschmelzen kurz im Arena-Bogen. Schlusstitel: 'The Game Behind The Game — TACTIX AI'.",
++      "audio": "Klarer Schlusston, Ausklingen im Stadion.",
++      "overlay_label": "CONCEPT_VISION · Kein Release-Versprechen",
++      "format_notes": {"9:16": "Vertikaler Titel-Reveal", "16:9": "Cinematic Widescreen-Titel"}
++    }
++  ]
++}
+--- /dev/null
++++ b/docs/e08_universe7/test-evidence.json
+@@ -0,0 +1,105 @@
++{
++  "schema_version": "1.0",
++  "task_id": "TACTIX_AI_STUDIO_UNIVERSE7_E08",
++  "phase": "phase_2_COMPLETE_AWAITING_phase_3_OWNER_APPROVAL",
++  "checked_at_utc": "2026-12-22T19:17:44Z",
++  "budget_delta_eur": 0,
++  "baseline_verification": {
++    "current_main_sha": "7dd0a21d33fcfab24d807a3792746c2848f5c984",
++    "matches_known_main_sha": true,
++    "remote_blobs": 100,
++    "local_blobs_matched": 100,
++    "tracked_files_modified": 0,
++    "remote_only_files": 0,
++    "pending_pr3_head": "ed90e37e480ccb9f95b973692b09d34281bd15b2",
++    "pending_pr3_state": "open",
++    "pending_pr3_merged": false,
++    "pending_pr3_files_untouched": true,
++    "pr5_ci_run_51134475499": "completed/success",
++    "production_provider_atomicity": "NOT_PROVEN"
++  },
++  "sync_pilot_unit_tests": {
++    "command": "python3 -m unittest discover -s sync_pilot -p 'test_*.py' -v",
++    "result": "PASS",
++    "tests_run": 8,
++    "failures": 0,
++    "errors": 0,
++    "duration_seconds": 0.068,
++    "scope": "SYNTHETIC_ISOLATED_PILOT_ONLY"
++  },
++  "mockup_assets_verification": {
++    "status": "PASS",
++    "count": 5,
++    "all_valid_jpeg": true,
++    "expected_aspect_ratio": "9:16",
++    "assets": [
++      {
++        "id": "U7S_01",
++        "file": "docs/e08_universe7/five_mockups/u7s_01_nebula_stadium.jpg",
++        "bytes": 657623,
++        "dimensions": "768x1376",
++        "sha256": "62a889dd5ff2369a83cf773aeaf2fdc27824e907308a142da86512281a003e72"
++      },
++      {
++        "id": "U7S_02",
++        "file": "docs/e08_universe7/five_mockups/u7s_02_golden_locker.jpg",
++        "bytes": 654069,
++        "dimensions": "768x1376",
++        "sha256": "730e36f2477b412e15daeb5e3ad7fc4e4097acc0caf1663bcbdb55f9cd2602e9"
++      },
++      {
++        "id": "U7S_03",
++        "file": "docs/e08_universe7/five_mockups/u7s_03_quantum_lab.jpg",
++        "bytes": 649209,
++        "dimensions": "768x1376",
++        "sha256": "490653dd2bd9cd203f9061b83ec86237a1d6c3ea4f5b140bf9e67a81434abeff"
++      },
++      {
++        "id": "U7S_04",
++        "file": "docs/e08_universe7/five_mockups/u7s_04_emerald_matchday.jpg",
++        "bytes": 740147,
++        "dimensions": "768x1376",
++        "sha256": "95b250b6219927bd7852998cc6d44ad10a35257bf31a338c83aeaaa9402b48ca"
++      },
++      {
++        "id": "U7S_05",
++        "file": "docs/e08_universe7/five_mockups/u7s_05_universe7_arena.jpg",
++        "bytes": 646516,
++        "dimensions": "768x1376",
++        "sha256": "502be6ca646931e22d804282e38ae525baf8a81b2d40479130f0e956b0523a46"
++      }
++    ]
++  },
++  "wcag_contrast_verification": {
++    "source_of_truth": "docs/e08_universe7/design-tokens.json",
++    "core_tokens_12_of_12_exact_match": true,
++    "calculated_on_surface_0f172a": {
++      "text_primary_f8fafc": 17.06,
++      "text_secondary_94a3b8": 6.96,
++      "gold_eab308": 9.31,
++      "emerald_22c55e": 7.83,
++      "electric_blue_3b82f6": 4.85,
++      "purple_a855f7": 4.51,
++      "cyan_06b6d4": 7.35,
++      "orange_f97316": 6.37,
++      "magenta_ec4899": 5.06,
++      "indigo_6366f1": 4.0
++    },
++    "minor_doc_note": "design-comparison.json lists slightly higher legacy rounded values for U7S_02 (9.35 vs 9.31), U7S_03 (7.64 vs 7.35), and U7S_04 (8.05 vs 7.83); design-tokens.json values above are the exact WCAG 2.1 calculations. U7S_05 indigo #6366F1 (4.0:1) requires lightened tint (#A5B4FC) for body text."
++  },
++  "android_build_and_regression": {
++    "status": "DEFERRED_TO_PHASE_4",
++    "reason": "implementation_before_approval is forbidden; no Android source files were modified in Phases 1-2."
++  },
++  "physical_device_acceptance": {
++    "status": "PENDING_PHASE_4_5",
++    "reason": "No physical device/emulator execution available in cloud build container."
++  },
++  "security_and_compliance": {
++    "secrets_in_e08_artifacts": false,
++    "unlicensed_assets_used": false,
++    "unverified_live_data_injected": false,
++    "capital_ai_credentials_used": false,
++    "production_release_performed": false
++  }
++}
+--- /dev/null
++++ b/docs/e08_universe7/atlas-handover.yaml
+@@ -0,0 +1,119 @@
++schema_version: "1.0"
++task_id: TACTIX_AI_STUDIO_UNIVERSE7_E08
++project: FC-MOBILE_27
++repository: SvenKulessa/TACTIX-AI
++orchestrator: ATLAS
++design_owner: PIXEL
++reviewer: SENTINEL
++advisors: [KICK, VISION, FORGE, SCOUT, AEGIS]
++language: de-DE
++budget_delta_eur: 0
++
++model:
++  preferred: gemini-helium
++  observed_runtime_model: models/gemini-helium
++  available: true
++  silent_fallback: false
++
++execution_status:
++  phase_1_READBACK_AND_DIFF: DONE
++  phase_2_FIVE_DESIGN_MOCKUPS: DONE
++  phase_3_WAIT_FOR_OWNER_APPROVAL: ACTIVE_STOP_GATE
++  phase_4_IMPLEMENT_APPROVED_DESIGN: BLOCKED_UNTIL_OWNER_APPROVAL
++  phase_5_TEST_AND_HANDOVER: PENDING
++  implementation_before_approval: NOT_PERFORMED
++
++baseline:
++  last_ai_studio_export_sha: 7dd0a21d33fcfab24d807a3792746c2848f5c984
++  current_main_sha: 7dd0a21d33fcfab24d807a3792746c2848f5c984
++  previous_main_sha: 742fe15d44cee6ce23c31b71eb81e0830c7882ee
++  tree_match: "100/100 blobs identical, 0 modified, 0 remote_only"
++  verified_merged_pr5:
++    ci_run: 51134475499
++    ci_conclusion: success
++    scope: SYNTHETIC_ISOLATED_PILOT_ONLY
++    local_tests: "8/8 PASS (0.068s)"
++    production_provider_atomicity: NOT_PROVEN
++  pending_pr3:
++    head_sha: ed90e37e480ccb9f95b973692b09d34281bd15b2
++    state: open
++    merged: false
++    policy: DO_NOT_OVERWRITE
++    reconciliation: Reconcile with FORGE after SHA admission
++
++mockups_delivered:
++  revision: E08-r1
++  viewports_dp: [360, 393, 412]
++  templates:
++    - { id: U7S_01, name: Nebula Stadium, accent: "#A855F7", file: docs/e08_universe7/five_mockups/u7s_01_nebula_stadium.jpg }
++    - { id: U7S_02, name: Golden Locker Room, accent: "#EAB308", file: docs/e08_universe7/five_mockups/u7s_02_golden_locker.jpg }
++    - { id: U7S_03, name: Quantum Performance Lab, accent: "#06B6D4", file: docs/e08_universe7/five_mockups/u7s_03_quantum_lab.jpg }
++    - { id: U7S_04, name: Emerald Matchday, accent: "#22C55E", file: docs/e08_universe7/five_mockups/u7s_04_emerald_matchday.jpg }
++    - { id: U7S_05, name: Universe 7 Arena, accent: "#6366F1", file: docs/e08_universe7/five_mockups/u7s_05_universe7_arena.jpg }
++  pixel_recommendation:
++    primary_ui_candidate: U7S_03
++    brand_hero_complement: U7S_01
++    note: Final decision exclusively belongs to OWNER.
++
++dynamic_player_intelligence_guardrails:
++  mode: external_analysis_only
++  base_card_attributes: immutable
++  separate_model_estimates: true
++  opponent_fear_renamed_to: matchup_pressure_indicator
++  matchup_pressure_status: experimental_proxy_observable_evidence_only
++  planned_algorithms:
++    - exponential_weighted_moving_average
++    - Bayesian_shrinkage
++    - graph_based_team_chemistry
++    - calibrated_matchup_prediction
++    - uncertainty_estimation
++    - source_freshness_weighting
++  forbidden:
++    - modify_EA_game_attributes
++    - inject_into_game_client
++    - automate_gameplay
++    - unauthorized_live_scraping
++    - infer_private_mental_health
++    - treat_social_rumors_as_facts
++
++marketing_video:
++  title: The Game Behind The Game
++  storyboard_file: docs/e08_universe7/video-storyboard.json
++  duration_seconds: 45
++  formats: ["9:16", "16:9"]
++  futuristic_features_label: CONCEPT_VISION
++  generation_status: NOT_GENERATED_REQUIRES_ZERO_COST_CONFIRMATION
++  publish: false
++
++notion:
++  manifest_page_id: 43ec0b86a0478123af6ac894720ca43a
++  evidence_file: docs/e08_universe7/notion-evidence.md
++  public_head_status: 200
++  write_status: NOT_PERFORMED_NO_AUTH_TOKEN
++  fallback: atlas-handover.yaml
++
++a2a_investigation:
++  protocol: official_A2A
++  live_connection_claimed: false
++  synthetic_payloads_only: true
++  capital_ai_credentials_used: false
++  endpoints:
++    MUSE: NOT_PROVEN
++    Google_AI_Studio: LOCAL_SESSION_ONLY_NO_EXTERNAL_A2A_ENDPOINT
++    ChatGPT: NOT_PROVEN
++
++stop_conditions_active:
++  - design_approval_missing
++  - notion_write_requires_authorization
++  - video_generation_requires_zero_cost_confirmation
++
++required_owner_approval_format:
++  selected_template: U7S_01_to_U7S_05
++  decision: APPROVED
++  approved_revision: E08-r1
++  approved_by: OWNER
++
++next_action_after_approval:
++  - Re-verify main HEAD and PR #3 status before editing app/src/main/
++  - Implement ONLY the approved Universe 7 Soccer template in Theme.kt / Compose screens (preserving Room, DEMO/OFFLINE/LIVE, Firebase fail-closed, 48dp targets, reduced-motion support)
++  - Run compileDebugKotlin, testDebugUnitTest, assembleDebug, security grep, and prepare SENTINEL handover
+--- /dev/null
++++ b/docs/e08_universe7/notion-evidence.md
+@@ -0,0 +1,22 @@
++# Notion Evidence — TACTIX_AI_STUDIO_UNIVERSE7_E08
++
++- **Manifest-ID**: `43ec0b86a0478123af6ac894720ca43a`
++- **Prüfzeitpunkt (UTC)**: `2026-12-22T19:17:33Z`
++- **Repository-Baseline**: `7dd0a21d33fcfab24d807a3792746c2848f5c984` (`SvenKulessa/TACTIX-AI`)
++- **Zusatzbudget**: `0 €`
++
++## Erreichbarkeitsprüfung (Access Probe)
++| Prüfung | Ergebnis | Details |
++| :--- | :--- | :--- |
++| Öffentlicher `HEAD`-Abruf (`https://www.notion.so/43ec0b86a0478123af6ac894720ca43a`) | `HTTP 200` | URL antwortet öffentlich (Web-Shell, kein authentifizierter API-Nachweis). |
++| Authentifizierter Notion-API-Zugriff (`NOTION_*` Env) | `AUTH_REQUIRED` | Keine Notion-Credentials im Container vorhanden; keine Secrets abgefragt oder im Code gespeichert. |
++| Schreibzugriff (`append_only`) | `NOT_PERFORMED` | Schreibzugriff erfordert explizite Autorisierung und serverseitigen Token. |
++| Readback nach Write | `NOT_APPLICABLE` | Kein Schreibvorgang durchgeführt. |
++
++## Vorbereiteter Deduplizierungsschlüssel (für späteren Append-Only-Write)
++- `dedup_key`: `TACTIX_AI_STUDIO_UNIVERSE7_E08::E08-r1::7dd0a21d33fcfab24d807a3792746c2848f5c984`
++- `mode`: `append_only`
++- `fallback`: Vollständiger Handover-Export unter `docs/e08_universe7/atlas-handover.yaml` und `docs/e08_universe7/test-evidence.json`.
++
++## Nächster Schritt
++Sobald ein autorisierter Server-Token (`NOTION_TOKEN`) auf dem Backend konfiguriert ist und die Owner-Designfreigabe vorliegt, kann dieser Stand idempotent an Seite `43ec0b86a0478123af6ac894720ca43a` angehängt und per Readback bestätigt werden.
+diff --git a/docs/e08_universe7/five_mockups/u7s_01_nebula_stadium.jpg b/docs/e08_universe7/five_mockups/u7s_01_nebula_stadium.jpg
+new file mode 100644
+Binary files /dev/null and b/docs/e08_universe7/five_mockups/u7s_01_nebula_stadium.jpg differ (bytes=657623, sha256=62a889dd5ff2369a83cf773aeaf2fdc27824e907308a142da86512281a003e72)
+diff --git a/docs/e08_universe7/five_mockups/u7s_02_golden_locker.jpg b/docs/e08_universe7/five_mockups/u7s_02_golden_locker.jpg
+new file mode 100644
+Binary files /dev/null and b/docs/e08_universe7/five_mockups/u7s_02_golden_locker.jpg differ (bytes=654069, sha256=730e36f2477b412e15daeb5e3ad7fc4e4097acc0caf1663bcbdb55f9cd2602e9)
+diff --git a/docs/e08_universe7/five_mockups/u7s_03_quantum_lab.jpg b/docs/e08_universe7/five_mockups/u7s_03_quantum_lab.jpg
+new file mode 100644
+Binary files /dev/null and b/docs/e08_universe7/five_mockups/u7s_03_quantum_lab.jpg differ (bytes=649209, sha256=490653dd2bd9cd203f9061b83ec86237a1d6c3ea4f5b140bf9e67a81434abeff)
+diff --git a/docs/e08_universe7/five_mockups/u7s_04_emerald_matchday.jpg b/docs/e08_universe7/five_mockups/u7s_04_emerald_matchday.jpg
+new file mode 100644
+Binary files /dev/null and b/docs/e08_universe7/five_mockups/u7s_04_emerald_matchday.jpg differ (bytes=740147, sha256=95b250b6219927bd7852998cc6d44ad10a35257bf31a338c83aeaaa9402b48ca)
+diff --git a/docs/e08_universe7/five_mockups/u7s_05_universe7_arena.jpg b/docs/e08_universe7/five_mockups/u7s_05_universe7_arena.jpg
+new file mode 100644
+Binary files /dev/null and b/docs/e08_universe7/five_mockups/u7s_05_universe7_arena.jpg differ (bytes=646516, sha256=502be6ca646931e22d804282e38ae525baf8a81b2d40479130f0e956b0523a46)

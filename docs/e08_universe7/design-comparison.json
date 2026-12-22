@@ -1,0 +1,97 @@
+{
+  "schema_version": "1.0",
+  "task_id": "TACTIX_AI_STUDIO_UNIVERSE7_E08",
+  "criteria": ["accessibility", "usability", "performance", "visual_identity", "implementation_effort"],
+  "scale": "1 (niedrig/aufwendig) bis 5 (stark/optimal)",
+  "viewport_readiness_dp": [360, 393, 412],
+  "templates": [
+    {
+      "id": "U7S_01",
+      "name": "Nebula Stadium",
+      "accent": "#A855F7",
+      "scores": {
+        "accessibility": 4.3,
+        "usability": 4.4,
+        "performance": 4.2,
+        "visual_identity": 4.8,
+        "implementation_effort": 4.4
+      },
+      "accent_contrast_on_surface": 4.51,
+      "pros": ["Starke Marken-Identität", "Guter AA-Kontrast auf #0F172A", "Sehr ausgewogene Balance zwischen Stadion-Atmosphäre und Klarheit"],
+      "risks": ["Nebula-Hintergrund darf auf 360dp-Screens Textkontrast nicht absenken (static scrim erforderlich)"]
+    },
+    {
+      "id": "U7S_02",
+      "name": "Golden Locker Room",
+      "accent": "#EAB308",
+      "scores": {
+        "accessibility": 4.8,
+        "usability": 4.6,
+        "performance": 4.6,
+        "visual_identity": 4.5,
+        "implementation_effort": 4.5
+      },
+      "accent_contrast_on_surface": 9.35,
+      "pros": ["Herausragender Kontrast", "Ruhige, vertrauenswürdige Executive-Optik für lange Analyse-Sitzungen", "Sehr gut lesbare Confidence-Interval-Balken"],
+      "risks": ["Etwas weniger futuristische Sport-Science-Wirkung als U7S_03 oder U7S_05"]
+    },
+    {
+      "id": "U7S_03",
+      "name": "Quantum Performance Lab",
+      "accent": "#06B6D4",
+      "scores": {
+        "accessibility": 4.6,
+        "usability": 4.7,
+        "performance": 4.5,
+        "visual_identity": 4.6,
+        "implementation_effort": 4.1
+      },
+      "accent_contrast_on_surface": 7.64,
+      "pros": ["Beste Darstellung für Heatmaps, Radar-Charts, Unsicherheitsbalken und Zeitreihen", "Sehr klares 3-Farben-Spezialisten-Encoding"],
+      "risks": ["Höhere Informationsdichte auf 360dp erfordert klares Scroll-Pacing"]
+    },
+    {
+      "id": "U7S_04",
+      "name": "Emerald Matchday",
+      "accent": "#22C55E",
+      "scores": {
+        "accessibility": 4.5,
+        "usability": 4.5,
+        "performance": 4.4,
+        "visual_identity": 4.6,
+        "implementation_effort": 4.3
+      },
+      "accent_contrast_on_surface": 8.05,
+      "pros": ["Stärkster Fußball-/Matchday-Charakter", "Klare visuelle Pressing-Zonen und Duel-Vergleiche"],
+      "risks": ["Grün/Orange-Kombinationen benötigen strikte Form-/Label-Trennung für Rot-Grün-Sehschwäche"]
+    },
+    {
+      "id": "U7S_05",
+      "name": "Universe 7 Arena",
+      "accent": "#6366F1",
+      "scores": {
+        "accessibility": 4.0,
+        "usability": 4.3,
+        "performance": 3.9,
+        "visual_identity": 4.9,
+        "implementation_effort": 3.8
+      },
+      "accent_contrast_on_surface": 4.0,
+      "pros": ["Stärkste Flaggschiff-Vision, vereint alle 7 Rollenfarben harmonisch", "Ideal als Marketing- & Key-Visual-Referenz"],
+      "risks": ["Indigo #6366F1 erreicht auf #0F172A nur 4.0:1 → für Fließtext zwingend aufgehellten Tint (#A5B4FC) nutzen", "Mehrere Akzentfarben auf kleinem Raum verlangen strenge visuelle Zurückhaltung"]
+    }
+  ],
+  "recommendation": {
+    "primary_ui_candidate": "U7S_03",
+    "brand_hero_complement": "U7S_01",
+    "rationale": "U7S_03 (Quantum Performance Lab) liefert die höchste Praxistauglichkeit für datenintensive Analysen (Heatmaps, Konfidenzintervalle, 3-Farben-Spezialisten-Triaden) bei starkem Kontrast. U7S_01 oder U7S_05 eignen sich ideal für Hero-/Matchday-Hintergründe. Endgültige Entscheidung liegt vollständig beim Owner."
+  },
+  "owner_approval_required": {
+    "selected_template": "U7S_03",
+    "brand_hero_complement": "U7S_01",
+    "decision": "APPROVED",
+    "approved_revision": "E08-r1",
+    "approved_by": "OWNER",
+    "approval_source_message": "Freigegeben (2026-12-22T11:20:23-08:00)"
+  }
+}

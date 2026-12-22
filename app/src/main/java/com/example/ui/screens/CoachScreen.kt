@@ -76,6 +76,7 @@ import com.example.ui.ImageGenUiState
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.StatusBadge
 import com.example.ui.components.TactixCard
+import com.example.ui.components.rememberReducedMotion
 import com.example.ui.theme.TactixAnalytics
 import com.example.ui.theme.TactixBackground
 import com.example.ui.theme.TactixMarket
@@ -120,19 +121,25 @@ fun CoachScreen(
         else -> TactixPrimary
     }
 
-    val pulseTransition = rememberInfiniteTransition(label = "kick_pulse")
-    val avatarScale by pulseTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.06f,
-        animationSpec = infiniteRepeatable(tween(1100, easing = LinearEasing), RepeatMode.Reverse),
-        label = "scale"
-    )
-    val radarSweepAngle by pulseTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(if (isBusy) 1100 else 6500, easing = LinearEasing), RepeatMode.Restart),
-        label = "sweep"
-    )
+    val reducedMotion = rememberReducedMotion()
+    val (avatarScale, radarSweepAngle) = if (reducedMotion) {
+        1f to 0f
+    } else {
+        val pulseTransition = rememberInfiniteTransition(label = "kick_pulse")
+        val animatedScale by pulseTransition.animateFloat(
+            initialValue = 1f,
+            targetValue = 1.06f,
+            animationSpec = infiniteRepeatable(tween(1100, easing = LinearEasing), RepeatMode.Reverse),
+            label = "scale"
+        )
+        val animatedSweepAngle by pulseTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(tween(if (isBusy) 1100 else 6500, easing = LinearEasing), RepeatMode.Restart),
+            label = "sweep"
+        )
+        animatedScale to animatedSweepAngle
+    }
 
     Column(
         modifier = Modifier

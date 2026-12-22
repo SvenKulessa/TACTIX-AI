@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "task_id": "TACTIX_AI_STUDIO_UNIVERSE7_E08",
+  "base_sha": "742fe15d44cee6ce23c31b71eb81e0830c7882ee",
+  "main_sha": "7dd0a21d33fcfab24d807a3792746c2848f5c984",
+  "verified_merged_pr5_files": [
+    {"path": ".github/workflows/sync-pilot-ci.yml", "status": "added", "additions": 15, "deletions": 0, "scope": "SYNTHETIC_ISOLATED_PILOT_ONLY"},
+    {"path": "sync_pilot/README.md", "status": "added", "additions": 1, "deletions": 0, "scope": "SYNTHETIC_ISOLATED_PILOT_ONLY"},
+    {"path": "sync_pilot/controller.py", "status": "added", "additions": 36, "deletions": 0, "scope": "SYNTHETIC_ISOLATED_PILOT_ONLY"},
+    {"path": "sync_pilot/test_controller.py", "status": "added", "additions": 95, "deletions": 0, "scope": "SYNTHETIC_ISOLATED_PILOT_ONLY"}
+  ],
+  "pending_pr3_files_untouched_do_not_overwrite": [
+    ".dockerignore",
+    ".github/workflows/backend-ci.yml",
+    "Dockerfile",
+    "app/src/main/AndroidManifest.xml",
+    "app/src/main/java/com/example/data/network/IntegrationGatewayClient.kt",
+    "app/src/main/res/xml/backup_rules.xml",
+    "app/src/main/res/xml/data_extraction_rules.xml",
+    "backend/main.py",
+    "backend/requirements.txt",
+    "backend/tactix_integrations_router.py",
+    "backend/test_gateway.py",
+    "docs/openapi.yaml"
+  ],
+  "e08_phase_1_2_created_artifacts_only": [
+    "docs/e08_universe7/baseline-report.json",
+    "docs/e08_universe7/changed-files.json",
+    "docs/e08_universe7/full.patch",
+    "docs/e08_universe7/design-tokens.json",
+    "docs/e08_universe7/five_mockups/manifest.json",
+    "docs/e08_universe7/five_mockups/u7s_01_nebula_stadium.jpg",
+    "docs/e08_universe7/five_mockups/u7s_02_golden_locker.jpg",
+    "docs/e08_universe7/five_mockups/u7s_03_quantum_lab.jpg",
+    "docs/e08_universe7/five_mockups/u7s_04_emerald_matchday.jpg",
+    "docs/e08_universe7/five_mockups/u7s_05_universe7_arena.jpg",
+    "docs/e08_universe7/design-comparison.json",
+    "docs/e08_universe7/video-storyboard.json",
+    "docs/e08_universe7/test-evidence.json",
+    "docs/e08_universe7/atlas-handover.yaml",
+    "docs/e08_universe7/notion-evidence.md"
+  ],
+  "existing_android_app_files_modified": [
+    "app/src/main/java/com/example/ui/theme/Color.kt",
+    "app/src/main/java/com/example/ui/theme/Theme.kt",
+    "app/src/main/java/com/example/data/analytics/DynamicPlayerIntelligence.kt",
+    "app/src/main/java/com/example/ui/components/TactixComponents.kt",
+    "app/src/main/java/com/example/ui/components/TactixCharts.kt",
+    "app/src/main/java/com/example/ui/screens/DashboardScreen.kt",
+    "app/src/main/java/com/example/ui/screens/AnalyticsTrainingMarketScreens.kt",
+    "app/src/main/java/com/example/ui/screens/CoachScreen.kt",
+    "app/src/test/java/com/example/DynamicPlayerIntelligenceTest.kt"
+  ],
+  "existing_backend_files_modified": [],
+  "sync_pilot_files_modified": []
+}

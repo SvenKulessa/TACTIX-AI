@@ -549,3 +549,133 @@ fun BalanceMatrixRow(
         )
     }
 }
+
+@Composable
+fun ConfidenceIntervalRow(
+    label: String,
+    mean: Double,
+    lower: Double,
+    upper: Double,
+    minScale: Double = 0.0,
+    maxScale: Double = 100.0,
+    unit: String = "%",
+    accent: Color = TactixPrimary,
+    note: String? = null
+) {
+    val span = (maxScale - minScale).coerceAtLeast(1.0)
+    val fLow = ((lower - minScale) / span).toFloat().coerceIn(0f, 1f)
+    val fHigh = ((upper - minScale) / span).toFloat().coerceIn(fLow, 1f)
+    val fMean = ((mean - minScale) / span).toFloat().coerceIn(0f, 1f)
+
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(label, style = MaterialTheme.typography.bodySmall, color = TactixTextSecondary)
+            Text(
+                text = String.format("%.1f%s (%.1f–%.1f)", mean, unit, lower, upper),
+                style = MaterialTheme.typography.labelSmall,
+                color = accent,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(14.dp)
+                .clip(RoundedCornerShape(7.dp))
+                .background(TactixSurfaceVariant)
+        ) {
+            val h = size.height
+            val w = size.width
+            // 90% uncertainty interval band
+            drawRoundRect(
+                color = accent.copy(alpha = 0.30f),
+                topLeft = Offset(w * fLow, h * 0.2f),
+                size = Size((w * (fHigh - fLow)).coerceAtLeast(4.dp.toPx()), h * 0.6f),
+                cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+            )
+            // Posterior mean marker
+            val cx = (w * fMean).coerceIn(5.dp.toPx(), w - 5.dp.toPx())
+            drawCircle(color = accent, radius = 5.dp.toPx(), center = Offset(cx, h / 2f))
+            drawCircle(color = Color.White, radius = 2.dp.toPx(), center = Offset(cx, h / 2f))
+        }
+        if (!note.isNullOrBlank()) {
+            Text(note, style = MaterialTheme.typography.labelSmall, color = TactixTextMuted)
+        }
+    }
+}
+
+@Composable
+fun EventHeatmapCanvas(
+    events: List<MatchEventEntity>,
+    accent: Color = TactixPrimary,
+    modifier: Modifier = Modifier
+) {
+    val cols = 6
+    val rows = 4
+    val grid = Array(rows) { IntArray(cols) }
+    events.forEach { ev ->
+        val cx = (ev.pitchX * cols).toInt().coerceIn(0, cols - 1)
+        val ry = (ev.pitchY * rows).toInt().coerceIn(0, rows - 1)
+        grid[ry][cx] += 1
+    }
+    val maxCount = grid.maxOfOrNull { it.maxOrNull() ?: 0 }?.coerceAtLeast(1) ?: 1
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .aspectRatio(1.55f)
+            .clip(RoundedCornerShape(14.dp))
+            .background(PitchBase)
+            .border(1.dp, TactixOutline, RoundedCornerShape(14.dp))
+            .testTag("event_heatmap_canvas")
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val pad = 10.dp.toPx()
+            val cw = (size.width - pad * 2) / cols
+            val ch = (size.height - pad * 2) / rows
+            for (r in 0 until rows) {
+                for (c in 0 until cols) {
+                    val count = grid[r][c]
+                    if (count > 0) {
+                        val intensity = (count.toFloat() / maxCount).coerceIn(0.18f, 0.90f)
+                        drawRoundRect(
+                            color = accent.copy(alpha = intensity * 0.65f),
+                            topLeft = Offset(pad + c * cw + 2.dp.toPx(), pad + r * ch + 2.dp.toPx()),
+                            size = Size(cw - 4.dp.toPx(), ch - 4.dp.toPx()),
+                            cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
+                        )
+                    } else {
+                        drawRoundRect(
+                            color = TactixOutline.copy(alpha = 0.22f),
+                            topLeft = Offset(pad + c * cw + 2.dp.toPx(), pad + r * ch + 2.dp.toPx()),
+                            size = Size(cw - 4.dp.toPx(), ch - 4.dp.toPx()),
+                            cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx()),
+                            style = Stroke(0.7.dp.toPx())
+                        )
+                    }
+                }
+            }
+            // Pitch overlay lines
+            drawRoundRect(
+                color = PitchLine,
+                topLeft = Offset(pad, pad),
+                size = Size(size.width - pad * 2, size.height - pad * 2),
+                cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx()),
+                style = Stroke(1.2.dp.toPx())
+            )
+            drawLine(PitchLine, Offset(size.width / 2f, pad), Offset(size.width / 2f, size.height - pad), 1.2.dp.toPx())
+        }
+        StatusBadge(
+            label = "${events.size} EVENTS · DICHTE",
+            accent = accent,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(8.dp)
+        )
+    }
+}
+
