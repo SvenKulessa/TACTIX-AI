@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.firebase.CloudSquadSnapshot
 import com.example.data.firebase.CloudSyncRepository
 import com.example.data.firebase.KickAiService
+import com.example.data.firebase.currentFirebaseUserOrNull
 import com.example.data.firebase.TactixAiModel
 import com.example.data.firebase.TactixCoachPersona
 import com.example.data.firebase.TactixImageResolution
@@ -35,7 +36,6 @@ import com.example.data.network.IntegrationGatewayClient
 import com.example.data.network.SystemStatusChecker
 import com.example.data.repository.TactixRepository
 import com.google.firebase.ai.type.content
-import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.CancellationException
@@ -295,7 +295,7 @@ class TactixViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             _knowledgeSyncState.value = KnowledgeSyncUiState.Syncing
             val idToken = runCatching {
-                FirebaseAuth.getInstance().currentUser?.getIdToken(false)?.await()?.token
+                currentFirebaseUserOrNull(getApplication())?.getIdToken(false)?.await()?.token
             }.getOrNull()
 
             val currentEntries = knowledgeEntries.value
@@ -687,7 +687,7 @@ class TactixViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun syncCurrentSquadToCloud() {
-        val uid = FirebaseAuth.getInstance().currentUser?.uid
+        val uid = currentFirebaseUserOrNull(getApplication())?.uid
         if (uid.isNullOrBlank()) {
             _statusBanner.value = "Bitte zuerst in Einstellungen mit Google anmelden."
             return
@@ -710,7 +710,7 @@ class TactixViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun syncTrainingToCloud(drill: TrainingDrillEntity) {
-        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        val uid = currentFirebaseUserOrNull(getApplication())?.uid ?: return
         if (uid.isBlank()) return
         viewModelScope.launch {
             val result = cloudSyncRepo.uploadTrainingLog(
@@ -730,7 +730,7 @@ class TactixViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun syncMatchToCloud(match: MatchEntity) {
-        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        val uid = currentFirebaseUserOrNull(getApplication())?.uid ?: return
         if (uid.isBlank()) return
         viewModelScope.launch {
             val status = when (match.verificationStatus) {

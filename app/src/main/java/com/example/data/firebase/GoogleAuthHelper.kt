@@ -9,12 +9,13 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
-import com.example.R
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.CancellationException
@@ -24,11 +25,43 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
+private const val GOOGLE_WEB_CLIENT_ID_RES = "default_web_client_id"
+
 tailrec fun Context?.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null
 }
+
+fun hasDefaultFirebaseApp(context: Context): Boolean = runCatching {
+    FirebaseApp.getApps(context).any { it.name == FirebaseApp.DEFAULT_APP_NAME }
+}.getOrDefault(false)
+
+fun currentFirebaseUserOrNull(context: Context): FirebaseUser? {
+    if (!hasDefaultFirebaseApp(context)) return null
+    return runCatching { Firebase.auth.currentUser }.getOrNull()
+}
+
+internal fun resolveGoogleClientId(
+    resId: Int,
+    hasDefaultApp: Boolean,
+    readString: () -> String?
+): String? {
+    if (resId == 0 || !hasDefaultApp) return null
+    return runCatching { readString()?.trim()?.takeIf { it.isNotEmpty() } }.getOrNull()
+}
+
+// Google Services generates this resource only when a real configuration is present.
+internal fun configuredGoogleClientId(context: Context): String? {
+    val id = context.resources.getIdentifier(GOOGLE_WEB_CLIENT_ID_RES, "string", context.packageName)
+    return resolveGoogleClientId(
+        resId = id,
+        hasDefaultApp = hasDefaultFirebaseApp(context),
+        readString = { context.getString(id) }
+    )
+}
+
+fun isGoogleSignInConfigured(context: Context): Boolean = configuredGoogleClientId(context) != null
 
 fun attemptAutoSignIn(
     context: Context,
@@ -37,17 +70,12 @@ fun attemptAutoSignIn(
     onUnauthenticated: () -> Unit,
     scope: CoroutineScope
 ) {
+    val clientId = configuredGoogleClientId(context) ?: run { onUnauthenticated(); return }
     if (Firebase.auth.currentUser != null) {
         onAuthSuccess()
         return
     }
     val activity = context.findActivity() ?: run { onUnauthenticated(); return }
-    val clientId = try {
-        context.getString(R.string.default_web_client_id)
-    } catch (_: Exception) {
-        onUnauthenticated()
-        return
-    }
     val googleIdOption = GetGoogleIdOption.Builder()
         .setFilterByAuthorizedAccounts(true)
         .setServerClientId(clientId)
@@ -86,10 +114,8 @@ fun onGoogleSignInClicked(
         onAuthError("Google Sign-In benötigt einen gültigen Activity-Kontext.")
         return
     }
-    val clientId = try {
-        context.getString(R.string.default_web_client_id)
-    } catch (_: Exception) {
-        onAuthError("Konfiguration fehlt: default_web_client_id nicht gefunden.")
+    val clientId = configuredGoogleClientId(context) ?: run {
+        onAuthError("Google Sign-In ist nicht konfiguriert.")
         return
     }
     val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
@@ -130,7 +156,8 @@ fun signOutGoogle(
             } catch (e: Exception) {
                 Log.w("Auth", "Failed to clear credential state: ${e.message}")
             } finally {
-                Firebase.auth.signOut()
+                runCatching { Firebase.auth.signOut() }
+                    .onFailure { Log.w("Auth", "Skipping Firebase signOut: ${it.javaClass.simpleName}") }
                 onSignOutComplete()
             }
         }

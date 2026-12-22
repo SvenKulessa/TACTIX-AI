@@ -1,0 +1,508 @@
+--- a/app/src/main/java/com/example/data/firebase/GoogleAuthHelper.kt
++++ b/app/src/main/java/com/example/data/firebase/GoogleAuthHelper.kt
+@@ -9,12 +9,13 @@
+ import androidx.credentials.CustomCredential
+ import androidx.credentials.GetCredentialRequest
+ import androidx.credentials.exceptions.GetCredentialCancellationException
+-import com.example.R
+ import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+ import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
+ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+ import com.google.firebase.Firebase
++import com.google.firebase.FirebaseApp
++import com.google.firebase.auth.FirebaseUser
+ import com.google.firebase.auth.GoogleAuthProvider
+ import com.google.firebase.auth.auth
+ import kotlinx.coroutines.CancellationException
+@@ -24,12 +25,44 @@
+ import kotlinx.coroutines.tasks.await
+ import kotlinx.coroutines.withContext
+ 
++private const val GOOGLE_WEB_CLIENT_ID_RES = "default_web_client_id"
++
+ tailrec fun Context?.findActivity(): Activity? = when (this) {
+     is Activity -> this
+     is ContextWrapper -> baseContext.findActivity()
+     else -> null
+ }
+ 
++fun hasDefaultFirebaseApp(context: Context): Boolean = runCatching {
++    FirebaseApp.getApps(context).any { it.name == FirebaseApp.DEFAULT_APP_NAME }
++}.getOrDefault(false)
++
++fun currentFirebaseUserOrNull(context: Context): FirebaseUser? {
++    if (!hasDefaultFirebaseApp(context)) return null
++    return runCatching { Firebase.auth.currentUser }.getOrNull()
++}
++
++internal fun resolveGoogleClientId(
++    resId: Int,
++    hasDefaultApp: Boolean,
++    readString: () -> String?
++): String? {
++    if (resId == 0 || !hasDefaultApp) return null
++    return runCatching { readString()?.trim()?.takeIf { it.isNotEmpty() } }.getOrNull()
++}
++
++// Google Services generates this resource only when a real configuration is present.
++internal fun configuredGoogleClientId(context: Context): String? {
++    val id = context.resources.getIdentifier(GOOGLE_WEB_CLIENT_ID_RES, "string", context.packageName)
++    return resolveGoogleClientId(
++        resId = id,
++        hasDefaultApp = hasDefaultFirebaseApp(context),
++        readString = { context.getString(id) }
++    )
++}
++
++fun isGoogleSignInConfigured(context: Context): Boolean = configuredGoogleClientId(context) != null
++
+ fun attemptAutoSignIn(
+     context: Context,
+     credentialManager: CredentialManager,
+@@ -37,17 +70,12 @@
+     onUnauthenticated: () -> Unit,
+     scope: CoroutineScope
+ ) {
++    val clientId = configuredGoogleClientId(context) ?: run { onUnauthenticated(); return }
+     if (Firebase.auth.currentUser != null) {
+         onAuthSuccess()
+         return
+     }
+     val activity = context.findActivity() ?: run { onUnauthenticated(); return }
+-    val clientId = try {
+-        context.getString(R.string.default_web_client_id)
+-    } catch (_: Exception) {
+-        onUnauthenticated()
+-        return
+-    }
+     val googleIdOption = GetGoogleIdOption.Builder()
+         .setFilterByAuthorizedAccounts(true)
+         .setServerClientId(clientId)
+@@ -86,10 +114,8 @@
+         onAuthError("Google Sign-In benötigt einen gültigen Activity-Kontext.")
+         return
+     }
+-    val clientId = try {
+-        context.getString(R.string.default_web_client_id)
+-    } catch (_: Exception) {
+-        onAuthError("Konfiguration fehlt: default_web_client_id nicht gefunden.")
++    val clientId = configuredGoogleClientId(context) ?: run {
++        onAuthError("Google Sign-In ist nicht konfiguriert.")
+         return
+     }
+     val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
+@@ -130,7 +156,8 @@
+             } catch (e: Exception) {
+                 Log.w("Auth", "Failed to clear credential state: ${e.message}")
+             } finally {
+-                Firebase.auth.signOut()
++                runCatching { Firebase.auth.signOut() }
++                    .onFailure { Log.w("Auth", "Skipping Firebase signOut: ${it.javaClass.simpleName}") }
+                 onSignOutComplete()
+             }
+         }
+--- a/app/src/main/java/com/example/data/firebase/FirestoreErrorHandler.kt
++++ b/app/src/main/java/com/example/data/firebase/FirestoreErrorHandler.kt
+@@ -22,8 +22,7 @@
+         ?: causes.firstOrNull { it !is CancellationException }
+         ?: exception
+ 
+-    val auth = FirebaseAuth.getInstance()
+-    val currentUser = auth.currentUser
++    val currentUser = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull()
+ 
+     val providerInfoList = currentUser?.providerData?.map { provider ->
+         JSONObject().apply {
+--- a/app/src/main/java/com/example/MainActivity.kt
++++ b/app/src/main/java/com/example/MainActivity.kt
+@@ -44,6 +44,7 @@
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.vector.ImageVector
++import androidx.compose.ui.platform.LocalContext
+ import androidx.compose.ui.platform.testTag
+ import androidx.compose.ui.unit.dp
+ import androidx.lifecycle.compose.collectAsStateWithLifecycle
+@@ -54,6 +55,8 @@
+ import androidx.navigation.compose.currentBackStackEntryAsState
+ import androidx.navigation.compose.rememberNavController
+ import com.example.data.firebase.configureAppCheck
++import com.example.data.firebase.currentFirebaseUserOrNull
++import com.example.data.firebase.hasDefaultFirebaseApp
+ import com.example.ui.TactixViewModel
+ import com.example.ui.screens.AnalyticsHubScreen
+ import com.example.ui.screens.CoachScreen
+@@ -140,8 +143,15 @@
+     val cloudSyncState by viewModel.cloudSyncState.collectAsStateWithLifecycle()
+     val statusBanner by viewModel.statusBanner.collectAsStateWithLifecycle()
+ 
+-    var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+-    DisposableEffect(Unit) {
++    val context = LocalContext.current
++    val firebaseReady = remember(context) { hasDefaultFirebaseApp(context) }
++    var currentUser by remember { mutableStateOf(currentFirebaseUserOrNull(context)) }
++    DisposableEffect(firebaseReady) {
++        if (!firebaseReady) {
++            currentUser = null
++            viewModel.bindCloudUser(null)
++            return@DisposableEffect onDispose {}
++        }
+         val listener = FirebaseAuth.AuthStateListener { auth ->
+             currentUser = auth.currentUser
+             viewModel.bindCloudUser(auth.currentUser?.uid)
+@@ -385,7 +395,7 @@
+                             onUpdateConsents = viewModel::updateConsentSettings,
+                             onResetDemo = viewModel::resetLocalDemoData,
+                             onAuthChanged = { uid ->
+-                                currentUser = Firebase.auth.currentUser
++                                currentUser = currentFirebaseUserOrNull(context)
+                                 viewModel.bindCloudUser(uid)
+                             },
+                             onSyncSquadCloud = viewModel::syncCurrentSquadToCloud,
+--- a/app/src/main/java/com/example/ui/TactixViewModel.kt
++++ b/app/src/main/java/com/example/ui/TactixViewModel.kt
+@@ -10,6 +10,7 @@
+ import com.example.data.firebase.CloudSquadSnapshot
+ import com.example.data.firebase.CloudSyncRepository
+ import com.example.data.firebase.KickAiService
++import com.example.data.firebase.currentFirebaseUserOrNull
+ import com.example.data.firebase.TactixAiModel
+ import com.example.data.firebase.TactixCoachPersona
+ import com.example.data.firebase.TactixImageResolution
+@@ -35,7 +36,6 @@
+ import com.example.data.network.SystemStatusChecker
+ import com.example.data.repository.TactixRepository
+ import com.google.firebase.ai.type.content
+-import com.google.firebase.auth.FirebaseAuth
+ import com.google.firebase.firestore.FirebaseFirestoreException
+ import kotlinx.coroutines.tasks.await
+ import kotlinx.coroutines.CancellationException
+@@ -295,7 +295,7 @@
+         viewModelScope.launch {
+             _knowledgeSyncState.value = KnowledgeSyncUiState.Syncing
+             val idToken = runCatching {
+-                FirebaseAuth.getInstance().currentUser?.getIdToken(false)?.await()?.token
++                currentFirebaseUserOrNull(getApplication())?.getIdToken(false)?.await()?.token
+             }.getOrNull()
+ 
+             val currentEntries = knowledgeEntries.value
+@@ -687,7 +687,7 @@
+     }
+ 
+     fun syncCurrentSquadToCloud() {
+-        val uid = FirebaseAuth.getInstance().currentUser?.uid
++        val uid = currentFirebaseUserOrNull(getApplication())?.uid
+         if (uid.isNullOrBlank()) {
+             _statusBanner.value = "Bitte zuerst in Einstellungen mit Google anmelden."
+             return
+@@ -710,7 +710,7 @@
+     }
+ 
+     fun syncTrainingToCloud(drill: TrainingDrillEntity) {
+-        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
++        val uid = currentFirebaseUserOrNull(getApplication())?.uid ?: return
+         if (uid.isBlank()) return
+         viewModelScope.launch {
+             val result = cloudSyncRepo.uploadTrainingLog(
+@@ -730,7 +730,7 @@
+     }
+ 
+     fun syncMatchToCloud(match: MatchEntity) {
+-        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
++        val uid = currentFirebaseUserOrNull(getApplication())?.uid ?: return
+         if (uid.isBlank()) return
+         viewModelScope.launch {
+             val status = when (match.verificationStatus) {
+--- a/app/src/main/java/com/example/ui/screens/KnowledgeSettingsScreens.kt
++++ b/app/src/main/java/com/example/ui/screens/KnowledgeSettingsScreens.kt
+@@ -47,6 +47,8 @@
+ import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.unit.dp
+ import androidx.credentials.CredentialManager
++import com.example.data.firebase.currentFirebaseUserOrNull
++import com.example.data.firebase.isGoogleSignInConfigured
+ import com.example.data.firebase.onGoogleSignInClicked
+ import com.example.data.firebase.signOutGoogle
+ import com.example.data.local.DemoSeedData
+@@ -249,6 +251,7 @@
+     val context = LocalContext.current
+     val scope = rememberCoroutineScope()
+     val credentialManager = remember(context) { CredentialManager.create(context) }
++    val googleSignInConfigured = remember(context) { isGoogleSignInConfigured(context) }
+     var isSigningIn by remember { mutableStateOf(false) }
+     var authError by remember { mutableStateOf<String?>(null) }
+ 
+@@ -293,6 +296,14 @@
+                         )
+ 
+                         if (currentUserEmail == null) {
++                            if (!googleSignInConfigured) {
++                                Text(
++                                    "Google Sign-In deaktiviert: Firebase-/OAuth-Konfiguration fehlt (Fail-Closed).",
++                                    style = MaterialTheme.typography.bodySmall,
++                                    color = TactixWarning,
++                                    modifier = Modifier.testTag("google_sign_in_disabled_notice")
++                                )
++                            }
+                             Button(
+                                 onClick = {
+                                     authError = null
+@@ -302,7 +313,7 @@
+                                         credentialManager = credentialManager,
+                                         onAuthSuccess = {
+                                             isSigningIn = false
+-                                            val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
++                                            val user = currentFirebaseUserOrNull(context)
+                                             onAuthChanged(user?.uid)
+                                         },
+                                         onAuthError = { msg ->
+@@ -313,7 +324,7 @@
+                                         onAuthCancelled = { isSigningIn = false }
+                                     )
+                                 },
+-                                enabled = !isSigningIn,
++                                enabled = !isSigningIn && googleSignInConfigured,
+                                 colors = ButtonDefaults.buttonColors(containerColor = TactixPrimary, contentColor = TactixOnPrimary),
+                                 shape = RoundedCornerShape(12.dp),
+                                 modifier = Modifier.fillMaxWidth().height(48.dp).testTag("google_sign_in_button")
+--- a/app/src/test/java/com/example/ExampleUnitTest.kt
++++ b/app/src/test/java/com/example/ExampleUnitTest.kt
+@@ -122,6 +122,45 @@
+         assertTrue(firstJson.contains("\"automatic_chat_transport\": \"NOT_PROVEN\""))
+         assertTrue(firstJson.contains("\"phase\": \"E03\""))
+     }
+-}
+ 
++    @Test
++    fun e04ResolveGoogleClientIdFailsClosedWhenConfigMissing() {
++        val missingRes = com.example.data.firebase.resolveGoogleClientId(
++            resId = 0,
++            hasDefaultApp = true,
++            readString = { "should-not-be-read" }
++        )
++        assertEquals(null, missingRes)
++
++        val missingApp = com.example.data.firebase.resolveGoogleClientId(
++            resId = 42,
++            hasDefaultApp = false,
++            readString = { "should-not-be-read" }
++        )
++        assertEquals(null, missingApp)
+ 
++        val blankValue = com.example.data.firebase.resolveGoogleClientId(
++            resId = 42,
++            hasDefaultApp = true,
++            readString = { "   " }
++        )
++        assertEquals(null, blankValue)
++
++        val throwingLookup = com.example.data.firebase.resolveGoogleClientId(
++            resId = 42,
++            hasDefaultApp = true,
++            readString = { throw IllegalStateException("missing resource") }
++        )
++        assertEquals(null, throwingLookup)
++    }
++
++    @Test
++    fun e04ResolveGoogleClientIdPreservesValidProductiveValue() {
++        val resolved = com.example.data.firebase.resolveGoogleClientId(
++            resId = 42,
++            hasDefaultApp = true,
++            readString = { "  test-configured-value  " }
++        )
++        assertEquals("test-configured-value", resolved)
++    }
++}
+--- a/app/src/test/java/com/example/GoogleAuthConfigRobolectricTest.kt
++++ b/app/src/test/java/com/example/GoogleAuthConfigRobolectricTest.kt
+@@ -0,0 +1,188 @@
++package com.example
++
++import android.app.Activity
++import android.app.PendingIntent
++import android.content.Context
++import android.content.ContextWrapper
++import android.content.res.Resources
++import android.os.CancellationSignal
++import androidx.credentials.ClearCredentialStateRequest
++import androidx.credentials.CreateCredentialRequest
++import androidx.credentials.CreateCredentialResponse
++import androidx.credentials.CredentialManager
++import androidx.credentials.CredentialManagerCallback
++import androidx.credentials.GetCredentialRequest
++import androidx.credentials.GetCredentialResponse
++import androidx.credentials.PrepareGetCredentialResponse
++import androidx.credentials.exceptions.ClearCredentialException
++import androidx.credentials.exceptions.CreateCredentialException
++import androidx.credentials.exceptions.GetCredentialException
++import androidx.test.core.app.ApplicationProvider
++import com.example.data.firebase.attemptAutoSignIn
++import com.example.data.firebase.configuredGoogleClientId
++import com.example.data.firebase.currentFirebaseUserOrNull
++import com.example.data.firebase.hasDefaultFirebaseApp
++import com.example.data.firebase.isGoogleSignInConfigured
++import com.example.data.firebase.onGoogleSignInClicked
++import com.example.data.firebase.signOutGoogle
++import com.google.firebase.FirebaseApp
++import kotlinx.coroutines.test.runTest
++import org.junit.After
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertNull
++import org.junit.Assert.assertTrue
++import org.junit.Assert.fail
++import org.junit.Before
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.Robolectric
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import java.util.concurrent.Executor
++
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [36])
++class GoogleAuthConfigRobolectricTest {
++
++    @Before
++    fun clearFirebaseAppsBefore() {
++        val context = ApplicationProvider.getApplicationContext<Context>()
++        FirebaseApp.getApps(context).toList().forEach { it.delete() }
++    }
++
++    @After
++    fun clearFirebaseAppsAfter() {
++        val context = ApplicationProvider.getApplicationContext<Context>()
++        FirebaseApp.getApps(context).toList().forEach { it.delete() }
++    }
++
++    @Suppress("DEPRECATION")
++    private fun wrapWithMissingClientId(base: Context): Context {
++        val missingRes = object : Resources(
++            base.resources.assets,
++            base.resources.displayMetrics,
++            base.resources.configuration
++        ) {
++            override fun getIdentifier(name: String?, defType: String?, defPackage: String?): Int {
++                return if (name == "default_web_client_id" && defType == "string") 0
++                else super.getIdentifier(name, defType, defPackage)
++            }
++        }
++        return object : ContextWrapper(base) {
++            override fun getResources(): Resources = missingRes
++        }
++    }
++
++    private fun failIfInvokedCredentialManager(): CredentialManager = object : CredentialManager {
++        override fun getCredentialAsync(
++            context: Context,
++            request: GetCredentialRequest,
++            cancellationSignal: CancellationSignal?,
++            executor: Executor,
++            callback: CredentialManagerCallback<GetCredentialResponse, GetCredentialException>
++        ) = fail("getCredentialAsync must not be invoked when unconfigured")
++
++        override fun getCredentialAsync(
++            context: Context,
++            pendingGetCredentialHandle: PrepareGetCredentialResponse.PendingGetCredentialHandle,
++            cancellationSignal: CancellationSignal?,
++            executor: Executor,
++            callback: CredentialManagerCallback<GetCredentialResponse, GetCredentialException>
++        ) = fail("getCredentialAsync must not be invoked when unconfigured")
++
++        override fun prepareGetCredentialAsync(
++            request: GetCredentialRequest,
++            cancellationSignal: CancellationSignal?,
++            executor: Executor,
++            callback: CredentialManagerCallback<PrepareGetCredentialResponse, GetCredentialException>
++        ) = fail("prepareGetCredentialAsync must not be invoked when unconfigured")
++
++        override fun createCredentialAsync(
++            context: Context,
++            request: CreateCredentialRequest,
++            cancellationSignal: CancellationSignal?,
++            executor: Executor,
++            callback: CredentialManagerCallback<CreateCredentialResponse, CreateCredentialException>
++        ) = fail("createCredentialAsync must not be invoked when unconfigured")
++
++        override fun clearCredentialStateAsync(
++            request: ClearCredentialStateRequest,
++            cancellationSignal: CancellationSignal?,
++            executor: Executor,
++            callback: CredentialManagerCallback<Void?, ClearCredentialException>
++        ) {
++            callback.onResult(null)
++        }
++
++        override fun createSettingsPendingIntent(): PendingIntent {
++            error("Not used in unit test")
++        }
++    }
++
++    @Test
++    fun missingFirebaseAppAndClientIdDisablesGoogleSignInSafely() {
++        val context = wrapWithMissingClientId(ApplicationProvider.getApplicationContext())
++        assertFalse(hasDefaultFirebaseApp(context))
++        assertNull(currentFirebaseUserOrNull(context))
++        assertNull(configuredGoogleClientId(context))
++        assertFalse(isGoogleSignInConfigured(context))
++    }
++
++    @Test
++    fun manualGoogleSignInFailsClosedWithoutConfiguration() = runTest {
++        val activity = Robolectric.buildActivity(Activity::class.java).get()
++        val wrapped = wrapWithMissingClientId(activity)
++
++        var errorMessage: String? = null
++        var succeeded = false
++        var cancelled = false
++
++        onGoogleSignInClicked(
++            context = wrapped,
++            credentialManager = failIfInvokedCredentialManager(),
++            onAuthSuccess = { succeeded = true },
++            onAuthError = { errorMessage = it },
++            scope = this,
++            onAuthCancelled = { cancelled = true }
++        )
++
++        assertFalse(succeeded)
++        assertFalse(cancelled)
++        assertEquals("Google Sign-In ist nicht konfiguriert.", errorMessage)
++    }
++
++    @Test
++    fun autoSignInFailsClosedWithoutConfiguration() = runTest {
++        val activity = Robolectric.buildActivity(Activity::class.java).get()
++        val wrapped = wrapWithMissingClientId(activity)
++
++        var unauthenticated = false
++        var succeeded = false
++
++        attemptAutoSignIn(
++            context = wrapped,
++            credentialManager = failIfInvokedCredentialManager(),
++            onAuthSuccess = { succeeded = true },
++            onUnauthenticated = { unauthenticated = true },
++            scope = this
++        )
++
++        assertFalse(succeeded)
++        assertTrue(unauthenticated)
++    }
++
++    @Test
++    fun signOutCompletesSafelyWhenFirebaseAppIsAbsent() = runTest {
++        var completed = false
++
++        signOutGoogle(
++            credentialManager = failIfInvokedCredentialManager(),
++            scope = this,
++            onSignOutComplete = { completed = true }
++        )
++        testScheduler.advanceUntilIdle()
++
++        assertTrue(completed)
++    }
++}
