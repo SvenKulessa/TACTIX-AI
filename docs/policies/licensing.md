@@ -1,0 +1,2 @@
+# Licensing policy
+No new public license grant is authorized by this document. Preserve existing third-party license obligations and prior grants. Inventory source, dependencies, fonts, images, game data and model outputs with origin, version, license and commercial-use rights. Unverified rights block affected distribution. Proposed commercial model: proprietary first-party product with separate customer terms; owner must select final license after rights audit. No implied EA affiliation.
