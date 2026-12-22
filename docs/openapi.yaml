@@ -1,106 +1,78 @@
 openapi: 3.1.0
 info:
-  title: TACTIX AI Backend API (FC-MOBILE_27 · E03)
-  version: 0.3.0-e03
-  description: >
-    Authentifizierte serverseitige OpenAPI-Spezifikation für Render-Service srv-dcl4fqk0916s73comia0.
-    Repository: SvenKulessa/TACTIX-AI. Keine Secrets im Android-Client oder GitHub-Repo.
-    Audit-Hinweis (2026-12-22): Live-Endpunkt meldete Timeout (>20s).
+  title: TACTIX AI Backend API
+  version: 0.3.0-e03-rev2
+  description: Current implemented contract; external integrations are not implemented.
 servers:
   - url: https://fc-mobile-27.onrender.com
-security:
-  - firebaseBearerAuth: []
 components:
   securitySchemes:
     firebaseBearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Firebase ID-Token nach Google Sign-In via Credential Manager
-  schemas:
-    KnowledgeEntryPayload:
-      type: object
-      required: [id, category, title, summary, verification_status]
-      properties:
-        id: {type: string}
-        category: {type: string, enum: [CONCEPT, ADR, TRAINING, MARKET, WORK_PACKAGE]}
-        title: {type: string, maxLength: 140}
-        summary: {type: string, maxLength: 600}
-        target_system: {type: string, enum: [LOCAL, NOTION, DRIVE, SUPABASE, FIREBASE, GITHUB]}
-        verification_status: {type: string}
-    SyncResult:
-      type: object
-      properties:
-        sync_state: {type: string, enum: [SYNC_PENDING, SYNCED, AUTH_REQUIRED, BLOCKED, ERROR]}
-        checked_at: {type: string, format: date-time}
-        detail: {type: string}
+security:
+  - firebaseBearerAuth: []
 paths:
-  /health:
+  /:
     get:
       security: []
-      summary: Service Health Check (Render srv-dcl4fqk0916s73comia0)
       responses:
-        '200': {description: OK}
+        '200': {description: Process alive}
+  /healthz:
+    get:
+      security: []
+      responses:
+        '200': {description: Process alive}
+  /readyz:
+    get:
+      security: []
+      responses:
+        '503': {description: External dependencies not verified}
+  /version:
+    get:
+      security: []
+      responses:
+        '200': {description: Build SHA or NOT_PROVEN}
   /v1/status:
     get:
       security: []
-      summary: Aggregierter Infrastruktur-Status (Render, Supabase RLS, Drive, Notion)
       responses:
-        '200': {description: Echtzeit-Prüfstatus ohne Offenlegung von Secrets}
+        '200': {description: Integration states NOT_PROVEN}
   /v1/supabase/health:
     get:
-      summary: Geprüfter Supabase-Verbindungsstatus (nur isoliertes TACTIX-Projekt)
       responses:
-        '200': {description: Verbindung & RLS bestätigt}
-        '401': {description: Bearer-Token fehlt oder ungültig}
-        '501': {description: SUPABASE_PROJECT_REF / URL fehlt (NOT_PROVEN)}
+        '401': {description: Invalid or missing token}
+        '403': {description: Access denied}
+        '501': {description: Integration not implemented}
+        '503': {description: Authentication unavailable}
   /v1/notion/pages:
     get:
-      summary: Lesezugriff auf freigegebene Notion-Wissensseiten unter root_page_id
       responses:
-        '200': {description: Seitenindex mit Zeitstempeln}
-        '401': {description: Authentifizierung erforderlich}
-        '501': {description: NOTION_TOKEN / root_page_id fehlt (PENDING)}
+        '401': {description: Invalid or missing token}
+        '403': {description: Access denied}
+        '501': {description: Integration not implemented}
+        '503': {description: Authentication unavailable}
+  /v1/drive/folders/{folder_id}/items:
+    get:
+      parameters:
+        - {name: folder_id, in: path, required: true, schema: {type: string}}
+      responses:
+        '401': {description: Invalid or missing token}
+        '403': {description: Access denied}
+        '501': {description: Integration not implemented}
+        '503': {description: Authentication unavailable}
   /v1/integrations/notion/sync:
     post:
-      summary: Idempotenter Notion-Sync (erhält manuelle Änderungen in Notion)
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                entries:
-                  type: array
-                  maxItems: 100
-                  items: {$ref: '#/components/schemas/KnowledgeEntryPayload'}
       responses:
-        '202': {description: Sync-Job eingereiht}
-        '401': {description: Authentifizierung erforderlich}
-        '501': {description: Server-Token / root_page_id fehlt (PENDING)}
-  /v1/drive/folders/1k6JbImsYcgnYzBwjhtdNlETbgbSk258b/items:
-    get:
-      summary: Metadaten-Liste im privaten Projektordner 1k6JbImsYcgnYzBwjhtdNlETbgbSk258b
-      responses:
-        '200': {description: Dateimetadaten ohne öffentliche Links}
-        '401': {description: Authentifizierung erforderlich}
-        '501': {description: Server-Credentials fehlen (PENDING)}
+        '401': {description: Invalid or missing token}
+        '403': {description: Access denied}
+        '501': {description: Integration not implemented}
+        '503': {description: Authentication unavailable}
   /v1/integrations/drive/evidence:
     post:
-      summary: Kurzlebige Upload-Referenz für privaten Drive-Ordner 1k6JbImsYcgnYzBwjhtdNlETbgbSk258b
       responses:
-        '200': {description: Autorisierte Upload-Referenz}
-        '401': {description: Authentifizierung erforderlich}
-        '403': {description: Ordner-ID außerhalb des Projektordners abgelehnt}
-        '501': {description: Server-OAuth fehlt (PENDING)}
-  /v1/handoffs:
-    get:
-      summary: Strukturierte ATLAS ↔ Domain Handoff-Queue abrufen
-      responses:
-        '200': {description: Liste aller Handoffs (automatic_chat_transport=NOT_PROVEN)}
-    post:
-      summary: Neues strukturiertes Handoff einreihen
-      responses:
-        '201': {description: Handoff protokolliert}
-        '401': {description: Authentifizierung erforderlich}
+        '401': {description: Invalid or missing token}
+        '403': {description: Access denied}
+        '501': {description: Integration not implemented}
+        '503': {description: Authentication unavailable}
