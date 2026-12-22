@@ -1,0 +1,2 @@
+# Internal privacy and data policy
+Minimize data; local storage by default. Explicit consent before uploading screenshots or gameplay recordings. No passwords, private identifiers or raw evidence in public Git. Separate Firebase/Supabase access, enforce authorization and deletion paths. No default telemetry. Public privacy notice, controller details, retention periods, processor agreements and GDPR legal bases require verification before commercial launch. This is not a published privacy notice.
