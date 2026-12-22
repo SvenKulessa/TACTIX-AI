@@ -1,0 +1,15 @@
+name: Sync pilot CI
+on:
+  push:
+    branches: [tactix-ai-forge/sync-pilot-20261222]
+  pull_request:
+    paths: ['sync_pilot/**', '.github/workflows/sync-pilot-ci.yml']
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: python3 -m unittest discover -s sync_pilot -v
