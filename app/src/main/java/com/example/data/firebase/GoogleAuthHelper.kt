@@ -9,12 +9,12 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
-import com.example.R
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.CancellationException
@@ -30,6 +30,13 @@ tailrec fun Context?.findActivity(): Activity? = when (this) {
     else -> null
 }
 
+// Google Services generates this resource only when a real configuration is present.
+private fun configuredGoogleClientId(context: Context): String? {
+    val id = context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
+    if (id == 0 || FirebaseApp.getApps(context).none { it.name == FirebaseApp.DEFAULT_APP_NAME }) return null
+    return context.getString(id).trim().takeIf { it.isNotEmpty() }
+}
+
 fun attemptAutoSignIn(
     context: Context,
     credentialManager: CredentialManager,
@@ -37,17 +44,12 @@ fun attemptAutoSignIn(
     onUnauthenticated: () -> Unit,
     scope: CoroutineScope
 ) {
+    val clientId = configuredGoogleClientId(context) ?: run { onUnauthenticated(); return }
     if (Firebase.auth.currentUser != null) {
         onAuthSuccess()
         return
     }
     val activity = context.findActivity() ?: run { onUnauthenticated(); return }
-    val clientId = try {
-        context.getString(R.string.default_web_client_id)
-    } catch (_: Exception) {
-        onUnauthenticated()
-        return
-    }
     val googleIdOption = GetGoogleIdOption.Builder()
         .setFilterByAuthorizedAccounts(true)
         .setServerClientId(clientId)
@@ -86,10 +88,8 @@ fun onGoogleSignInClicked(
         onAuthError("Google Sign-In benötigt einen gültigen Activity-Kontext.")
         return
     }
-    val clientId = try {
-        context.getString(R.string.default_web_client_id)
-    } catch (_: Exception) {
-        onAuthError("Konfiguration fehlt: default_web_client_id nicht gefunden.")
+    val clientId = configuredGoogleClientId(context) ?: run {
+        onAuthError("Google Sign-In ist nicht konfiguriert.")
         return
     }
     val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
