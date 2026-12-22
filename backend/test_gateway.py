@@ -22,3 +22,13 @@ def test_no_fake_success(monkeypatch):
     with patch("backend.tactix_integrations_router.firebase_app"), patch("backend.tactix_integrations_router.auth.verify_id_token", return_value={"uid":"owner","tactix_access":True}) as verify:
         assert client.get("/v1/notion/pages", headers={"Authorization":"Bearer test"}).status_code == 501
         assert verify.call_args.kwargs["check_revoked"] is True
+
+def test_invalid_token():
+    from firebase_admin import auth
+    with patch("backend.tactix_integrations_router.firebase_app"), patch("backend.tactix_integrations_router.auth.verify_id_token", side_effect=auth.InvalidIdTokenError("invalid")):
+        assert client.get("/v1/notion/pages", headers={"Authorization":"Bearer forged"}).status_code == 401
+
+def test_missing_claim(monkeypatch):
+    monkeypatch.setenv("TACTIX_ALLOWED_UIDS", "owner")
+    with patch("backend.tactix_integrations_router.firebase_app"), patch("backend.tactix_integrations_router.auth.verify_id_token", return_value={"uid":"owner"}):
+        assert client.get("/v1/notion/pages", headers={"Authorization":"Bearer test"}).status_code == 403
