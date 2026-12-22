@@ -1,0 +1,40 @@
+schema_version: "1.0"
+project: TACTIX-AI / FC-MOBILE_27
+task_id: TACTIX_STUDIO_PRIVACY_GATE_E08
+orchestrator: ATLAS
+design_owner: PIXEL
+integration_owner: FORGE
+incident_mode:
+  writer_freeze: "ON"
+  github_writes_performed: false
+  direct_push_to_main: false
+  auto_merge_or_deploy: false
+  budget_eur: 0
+  capital_ai_linkage: FORBIDDEN
+  release: HOLD
+
+state_preserved:
+  e08_r3_design: PRESERVED_UNTOUCHED
+  existing_features: PRESERVED_UNTOUCHED
+  firebase_fail_closed: PRESERVED_UNTOUCHED
+  pr3_scope: PRESERVED_UNTOUCHED
+  apk_sha256: 9646dd8235665127688113bec128fdb6dc16016973a8f150eee08bea8b0aff7b
+  gitignore_sha256: c1cf8e1c00cf859e0cc3a5b2b81ea4413a4dbe45e7c7ad35bd252e39c4c7ccb6
+
+local_audit_results:
+  pii_email_scan: PASS_NO_EMAILS_FOUND
+  secrets_and_anonymous_auth: PASS_STANDARD_FIREBASE_CLIENT_CONFIG_ONLY
+  private_media_in_app_or_apk: PASS_ZERO_REFS
+  capital_ai_linkage: PASS_STRICTLY_ISOLATED
+  documented_assets_in_app: 10/10
+
+open_incident_requiring_atlas_release:
+  severity: HIGH
+  issue: "2 private screenshots already live on public GitHub main (57dce2b423ee6f625f470fd6386ad0fd20f7c9f1) and PR #3 (ab524c6bcbb25b98be79c4bea40903cdaba9cbb0)."
+  next_step: "After ATLAS lifts WRITER_FREEZE, FORGE/Owner runs git rm + git filter-repo purge on main & PR #3."
+
+local_evidence_files:
+  - docs/e08_privacy_gate/privacy-gate-audit.json
+  - docs/e08_privacy_gate/changed-files-sha256.json
+  - docs/e08_privacy_gate/asset-provenance-sha256.json
+  - docs/e08_privacy_gate/atlas-incident-handover.yaml

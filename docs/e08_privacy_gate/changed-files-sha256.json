@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "task_id": "TACTIX_STUDIO_PRIVACY_GATE_E08",
+  "timestamp_utc": "2026-12-22T20:40:09Z",
+  "writer_freeze": "ON",
+  "note": "Exact SHA-256 inventory of locally preserved E08-r3 implementation files, security helpers, .gitignore, and debug APK. No app/src/ file was modified during TACTIX_STUDIO_PRIVACY_GATE_E08.",
+  "files": [
+    {"path": ".gitignore", "scope": "PRIVACY_EXCLUSION", "sha256": "c1cf8e1c00cf859e0cc3a5b2b81ea4413a4dbe45e7c7ad35bd252e39c4c7ccb6"},
+    {"path": "app/src/main/java/com/example/ui/components/TactixComponents.kt", "scope": "E08_R3_UI", "sha256": "a99d91737070bfde82565f97ad683c0e918b79bd0d8b2434733850b4f7ac446f"},
+    {"path": "app/src/main/java/com/example/ui/components/TactixCharts.kt", "scope": "E08_R3_UI", "sha256": "7fe4abc1ea495f06082b71200c02de4343504fa413dddb7aa6078e70076af11a"},
+    {"path": "app/src/main/java/com/example/ui/screens/DashboardScreen.kt", "scope": "E08_R3_UI", "sha256": "ff6d7fc179a4e4731b3e63145e578f8f74ce3f28317385d5477c3bc18b3847c8"},
+    {"path": "app/src/main/java/com/example/ui/screens/SquadScreens.kt", "scope": "E08_R3_UI", "sha256": "21f3aca5d37c5b0482c4ef314c4e542c0d1218c5f77ede09d3d6043007addba6"},
+    {"path": "app/src/main/java/com/example/ui/screens/VisionMatchScreens.kt", "scope": "E08_R3_UI", "sha256": "ed9d1f3360bb7285492a024677deb57e17de79f2076bf88b29c14fbc17d870ed"},
+    {"path": "app/src/main/java/com/example/ui/screens/AnalyticsTrainingMarketScreens.kt", "scope": "E08_R3_UI", "sha256": "864c5fd7a524f6c0b1ee52b550e4386ce5c2d8a85aef0aea09cb4de88a98f026"},
+    {"path": "app/src/main/java/com/example/ui/screens/CoachScreen.kt", "scope": "E08_R3_UI", "sha256": "c24a5b36e240ca5bad947fb6117012cc040d4143e26c3b0a26df99537edc1ad6"},
+    {"path": "app/src/main/java/com/example/data/firebase/GoogleAuthHelper.kt", "scope": "FIREBASE_FAIL_CLOSED", "sha256": "ae53e276a20205c2281c6b2dfec8154533269b2eb64169e2293c04d511766f7c"},
+    {"path": "app/build/outputs/apk/debug/app-debug.apk", "scope": "DEBUG_APK_CLEAN", "sha256": "9646dd8235665127688113bec128fdb6dc16016973a8f150eee08bea8b0aff7b"}
+  ]
+}
