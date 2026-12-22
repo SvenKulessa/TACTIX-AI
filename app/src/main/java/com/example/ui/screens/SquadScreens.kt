@@ -47,16 +47,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.local.DemoSeedData
 import com.example.data.model.DataSourceMode
 import com.example.data.model.PlayerCardEntity
 import com.example.ui.CockpitData
 import com.example.ui.components.AttributeRadarCanvas
 import com.example.ui.components.BalanceMatrixRow
+import com.example.ui.components.CinematicEnvironmentBackdrop
+import com.example.ui.components.LicenseFreePlayerCrest
 import com.example.ui.components.QuickRouteChip
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.StatusBadge
@@ -103,7 +107,13 @@ fun SquadLabScreen(
         if (posFilter == "ALLE") base else base.filter { it.primaryPosition == posFilter }
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(TactixBackground)) {
+    CinematicEnvironmentBackdrop(
+        backdropResId = R.drawable.img_r3_squad_locker_room,
+        backdropAlpha = 0.40f,
+        topScrimAlpha = 0.56f,
+        bottomScrimAlpha = 0.96f
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 92.dp),
@@ -254,6 +264,7 @@ fun SquadLabScreen(
         ) {
             Icon(Icons.Filled.Add, contentDescription = "Spieler manuell erfassen")
         }
+        }
     }
 
     if (showAddDialog) {
@@ -278,7 +289,13 @@ private fun PlayerCardItem(
         "MM" -> player.mmScore
         else -> player.h2hScore
     }
-    TactixCard {
+    val tierBorder = when {
+        player.effectiveOvr >= 105 -> Color(0xFFEAB308).copy(alpha = 0.48f)
+        player.effectiveOvr >= 100 -> Color(0xFFA855F7).copy(alpha = 0.48f)
+        player.effectiveOvr >= 95 -> TactixPrimary.copy(alpha = 0.45f)
+        else -> TactixOutline
+    }
+    TactixCard(borderColor = tierBorder) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -290,22 +307,14 @@ private fun PlayerCardItem(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = TactixSurfaceVariant,
-                        border = BorderStroke(1.dp, TactixPrimary.copy(alpha = 0.5f))
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text("${player.effectiveOvr}", style = MaterialTheme.typography.titleMedium, color = TactixPrimary, fontWeight = FontWeight.Bold)
-                            Text(player.primaryPosition, style = MaterialTheme.typography.labelSmall, color = TactixTextSecondary)
-                        }
-                    }
+                    LicenseFreePlayerCrest(
+                        position = player.primaryPosition,
+                        effectiveOvr = player.effectiveOvr,
+                        rankLevel = player.rankLevel
+                    )
                     Column {
                         Text(player.name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("${player.cardVersionLabel} · ${player.programEvent}", style = MaterialTheme.typography.bodySmall, color = TactixTextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("${player.cardVersionLabel} · ${player.programEvent}", style = MaterialTheme.typography.bodySmall, color = Color(0xFFCBD5E1), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             VerificationBadge(player.verificationStatus)
                             Text("Rang ${player.rankLevel} · Lv ${player.trainingLevel}", style = MaterialTheme.typography.labelSmall, color = TactixTextSecondary)

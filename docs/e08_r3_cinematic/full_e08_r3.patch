@@ -1,0 +1,1107 @@
+--- a/app/src/main/java/com/example/ui/components/TactixComponents.kt
++++ b/app/src/main/java/com/example/ui/components/TactixComponents.kt
+@@ -1,8 +1,10 @@
+ package com.example.ui.components
+ 
+ import android.animation.ValueAnimator
++import androidx.annotation.DrawableRes
+ import androidx.compose.foundation.BorderStroke
+ import androidx.compose.foundation.Canvas
++import androidx.compose.foundation.Image
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.clickable
+ import androidx.compose.foundation.layout.Arrangement
+@@ -39,6 +41,7 @@
+ import androidx.compose.runtime.remember
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.alpha
+ import androidx.compose.ui.draw.clip
+ import androidx.compose.ui.geometry.CornerRadius
+ import androidx.compose.ui.geometry.Offset
+@@ -48,7 +51,9 @@
+ import androidx.compose.ui.graphics.Path
+ import androidx.compose.ui.graphics.drawscope.Stroke
+ import androidx.compose.ui.graphics.vector.ImageVector
++import androidx.compose.ui.layout.ContentScale
+ import androidx.compose.ui.platform.testTag
++import androidx.compose.ui.res.painterResource
+ import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.unit.dp
+@@ -67,7 +72,9 @@
+ import com.example.ui.theme.TactixWarning
+ import com.example.ui.theme.U7Background
+ import com.example.ui.theme.U7Cyan
++import com.example.ui.theme.U7Gold
+ import com.example.ui.theme.U7Purple
++import com.example.ui.theme.U7Surface
+ import com.example.ui.theme.U7SurfaceGlass
+ import com.example.ui.theme.U7_NEBULA_INTENSITY
+ 
+@@ -104,6 +111,157 @@
+     }
+ }
+ 
++/**
++ * E08-R3 Cinematic Environment Layer: subtle unbranded real-world football backdrop
++ * beneath a high-contrast #060B14 vertical scrim (>= 4.5:1 WCAG AA readability) and
++ * restrained U7S_03 cyan / U7S_01 purple accents. Static by default (reduced-motion safe).
++ */
++@Composable
++fun CinematicEnvironmentBackdrop(
++    @DrawableRes backdropResId: Int,
++    backdropAlpha: Float = 0.42f,
++    topScrimAlpha: Float = 0.54f,
++    bottomScrimAlpha: Float = 0.96f,
++    modifier: Modifier = Modifier,
++    content: @Composable () -> Unit
++) {
++    Box(
++        modifier = modifier
++            .fillMaxSize()
++            .background(U7Background)
++    ) {
++        Image(
++            painter = painterResource(id = backdropResId),
++            contentDescription = null,
++            contentScale = ContentScale.Crop,
++            modifier = Modifier
++                .fillMaxSize()
++                .alpha(backdropAlpha)
++        )
++        Box(
++            modifier = Modifier
++                .fillMaxSize()
++                .background(
++                    Brush.verticalGradient(
++                        colorStops = arrayOf(
++                            0.0f to U7Background.copy(alpha = topScrimAlpha),
++                            0.36f to U7Background.copy(alpha = 0.80f),
++                            0.72f to U7Background.copy(alpha = 0.92f),
++                            1.0f to U7Background.copy(alpha = bottomScrimAlpha)
++                        )
++                    )
++                )
++        )
++        Box(
++            modifier = Modifier
++                .fillMaxSize()
++                .background(
++                    Brush.radialGradient(
++                        colors = listOf(U7Cyan.copy(alpha = 0.14f * U7_NEBULA_INTENSITY), Color.Transparent),
++                        center = Offset(120f, 80f),
++                        radius = 780f
++                    )
++                )
++                .background(
++                    Brush.radialGradient(
++                        colors = listOf(U7Purple.copy(alpha = 0.14f * U7_NEBULA_INTENSITY), Color.Transparent),
++                        center = Offset(980f, 420f),
++                        radius = 840f
++                    )
++                )
++        )
++        content()
++    }
++}
++
++/**
++ * Original, license-free geometric player card badge (no real club crests, sponsors, or portraits).
++ * Visual tier border is purely derived from effectiveOvr.
++ */
++@Composable
++fun LicenseFreePlayerCrest(
++    position: String,
++    effectiveOvr: Int,
++    rankLevel: Int,
++    modifier: Modifier = Modifier
++) {
++    val tierColor = when {
++        effectiveOvr >= 105 -> U7Gold
++        effectiveOvr >= 100 -> U7Purple
++        effectiveOvr >= 95 -> U7Cyan
++        else -> TactixSecondary
++    }
++    Box(
++        modifier = modifier
++            .size(width = 58.dp, height = 68.dp),
++        contentAlignment = Alignment.Center
++    ) {
++        Canvas(modifier = Modifier.fillMaxSize()) {
++            val w = size.width
++            val h = size.height
++            val shield = Path().apply {
++                moveTo(w * 0.50f, 2f)
++                lineTo(w - 3f, h * 0.16f)
++                lineTo(w - 3f, h * 0.64f)
++                lineTo(w * 0.50f, h - 2f)
++                lineTo(3f, h * 0.64f)
++                lineTo(3f, h * 0.16f)
++                close()
++            }
++            drawPath(
++                path = shield,
++                brush = Brush.verticalGradient(
++                    colors = listOf(
++                        tierColor.copy(alpha = 0.28f),
++                        U7Surface.copy(alpha = 0.96f),
++                        U7Background
++                    )
++                )
++            )
++            drawPath(
++                path = shield,
++                color = tierColor.copy(alpha = 0.85f),
++                style = Stroke(width = 1.6.dp.toPx())
++            )
++            // Subtle inner geometric chevron
++            val chevron = Path().apply {
++                moveTo(w * 0.24f, h * 0.72f)
++                lineTo(w * 0.50f, h * 0.83f)
++                lineTo(w * 0.76f, h * 0.72f)
++            }
++            drawPath(
++                path = chevron,
++                color = tierColor.copy(alpha = 0.45f),
++                style = Stroke(width = 1.dp.toPx())
++            )
++        }
++        Column(
++            horizontalAlignment = Alignment.CenterHorizontally,
++            modifier = Modifier.padding(bottom = 6.dp)
++        ) {
++            Text(
++                text = "$effectiveOvr",
++                style = MaterialTheme.typography.titleMedium,
++                color = Color(0xFFF8FAFC),
++                fontWeight = FontWeight.ExtraBold
++            )
++            Text(
++                text = position,
++                style = MaterialTheme.typography.labelSmall,
++                color = tierColor,
++                fontWeight = FontWeight.Bold
++            )
++            if (rankLevel > 0) {
++                Text(
++                    text = "R$rankLevel",
++                    style = MaterialTheme.typography.labelSmall,
++                    color = Color(0xFFCBD5E1)
++                )
++            }
++        }
++    }
++}
++
+ @Composable
+ fun SpecialistTriadBadge(
+     triad: SpecialistTriad,
+--- a/app/src/main/java/com/example/ui/components/TactixCharts.kt
++++ b/app/src/main/java/com/example/ui/components/TactixCharts.kt
+@@ -23,6 +23,10 @@
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.clip
+@@ -42,6 +46,7 @@
+ import androidx.compose.ui.unit.dp
+ import kotlin.math.hypot
+ import kotlin.math.roundToInt
++import com.example.data.analytics.ChemistryNetworkSummary
+ import com.example.data.model.FormationSlot
+ import com.example.data.model.MatchEventEntity
+ import com.example.data.model.PlayerCardEntity
+@@ -679,3 +684,159 @@
+     }
+ }
+ 
++/**
++ * Interactive node-link graph for the squad chemistry network computed by
++ * DynamicPlayerIntelligence.computeChemistryNetwork. Tap a node to inspect links.
++ */
++@Composable
++fun ChemistryNetworkCanvas(
++    squadPlayers: List<PlayerCardEntity>,
++    summary: ChemistryNetworkSummary,
++    accent: Color = Color(0xFF22C55E),
++    modifier: Modifier = Modifier
++) {
++    val ordered = remember(squadPlayers) { squadPlayers.sortedBy { it.squadSlotIndex } }
++    var selectedPlayerId by remember(ordered) { mutableStateOf(ordered.firstOrNull()?.id) }
++    val selectedPlayer = ordered.firstOrNull { it.id == selectedPlayerId }
++    val connectedEdges = remember(summary, selectedPlayerId) {
++        if (selectedPlayerId == null) emptyList()
++        else summary.edges.filter { it.fromPlayerId == selectedPlayerId || it.toPlayerId == selectedPlayerId }
++    }
++
++    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
++        BoxWithConstraints(
++            modifier = Modifier
++                .fillMaxWidth()
++                .aspectRatio(1.38f)
++                .clip(RoundedCornerShape(14.dp))
++                .background(PitchBase)
++                .border(1.dp, TactixOutline, RoundedCornerShape(14.dp))
++                .testTag("chemistry_network_canvas")
++        ) {
++            val density = LocalDensity.current
++            val widthPx = with(density) { maxWidth.toPx() }
++            val heightPx = with(density) { maxHeight.toPx() }
++            val positions = remember(ordered, widthPx, heightPx) {
++                val cx = widthPx / 2f
++                val cy = heightPx / 2f
++                val rx = (widthPx * 0.37f).coerceAtLeast(1f)
++                val ry = (heightPx * 0.34f).coerceAtLeast(1f)
++                ordered.mapIndexed { idx, player ->
++                    val angle = -PI / 2.0 + (2.0 * PI * idx / ordered.size.coerceAtLeast(1))
++                    player.id to Offset(
++                        x = cx + (rx * cos(angle)).toFloat(),
++                        y = cy + (ry * sin(angle)).toFloat()
++                    )
++                }.toMap()
++            }
++
++            Canvas(
++                modifier = Modifier
++                    .fillMaxSize()
++                    .pointerInput(positions, ordered) {
++                        detectTapGestures { tap ->
++                            val hitRadius = 32.dp.toPx()
++                            val hit = ordered.minByOrNull { p ->
++                                val pt = positions[p.id] ?: Offset.Zero
++                                hypot(tap.x - pt.x, tap.y - pt.y)
++                            }
++                            val hitPt = hit?.let { positions[it.id] }
++                            if (hit != null && hitPt != null && hypot(tap.x - hitPt.x, tap.y - hitPt.y) <= hitRadius) {
++                                selectedPlayerId = hit.id
++                            }
++                        }
++                    }
++            ) {
++                // Subtle radar ring
++                drawCircle(
++                    color = TactixOutline.copy(alpha = 0.4f),
++                    radius = size.minDimension * 0.35f,
++                    style = Stroke(1.dp.toPx())
++                )
++                // Draw edges
++                summary.edges.forEach { edge ->
++                    val a = positions[edge.fromPlayerId] ?: return@forEach
++                    val b = positions[edge.toPlayerId] ?: return@forEach
++                    val isHighlighted = selectedPlayerId != null &&
++                        (edge.fromPlayerId == selectedPlayerId || edge.toPlayerId == selectedPlayerId)
++                    val edgeColor = if (isHighlighted) accent else TactixPrimary
++                    val edgeAlpha = if (isHighlighted) (0.45f + 0.50f * edge.strength.toFloat()) else (0.14f + 0.22f * edge.strength.toFloat())
++                    drawLine(
++                        color = edgeColor.copy(alpha = edgeAlpha.coerceIn(0.1f, 0.95f)),
++                        start = a,
++                        end = b,
++                        strokeWidth = if (isHighlighted) (1.8f + 2.2f * edge.strength.toFloat()).dp.toPx() else 1.2.dp.toPx()
++                    )
++                }
++                // Draw player nodes
++                ordered.forEach { p ->
++                    val pt = positions[p.id] ?: return@forEach
++                    val isSelected = p.id == selectedPlayerId
++                    val isNeighbor = connectedEdges.any { it.fromPlayerId == p.id || it.toPlayerId == p.id }
++                    val nodeRadius = if (isSelected) 13.dp.toPx() else if (isNeighbor) 10.dp.toPx() else 8.dp.toPx()
++                    drawCircle(
++                        color = if (isSelected) accent else if (isNeighbor) TactixPrimary else TactixSurfaceVariant,
++                        radius = nodeRadius,
++                        center = pt
++                    )
++                    drawCircle(
++                        color = if (isSelected) Color(0xFFF8FAFC) else accent.copy(alpha = 0.85f),
++                        radius = nodeRadius,
++                        center = pt,
++                        style = Stroke(if (isSelected) 2.2.dp.toPx() else 1.2.dp.toPx())
++                    )
++                }
++            }
++
++            // Compact position labels beside each node
++            ordered.forEach { p ->
++                val pt = positions[p.id] ?: return@forEach
++                Text(
++                    text = p.primaryPosition,
++                    style = MaterialTheme.typography.labelSmall,
++                    color = if (p.id == selectedPlayerId) Color(0xFFF8FAFC) else Color(0xFFCBD5E1),
++                    fontWeight = if (p.id == selectedPlayerId) FontWeight.Bold else FontWeight.Medium,
++                    modifier = Modifier.offset {
++                        IntOffset((pt.x - 10.dp.toPx()).roundToInt(), (pt.y + 13.dp.toPx()).roundToInt())
++                    }
++                )
++            }
++
++            StatusBadge(
++                label = "${summary.edgeCount} KANTEN · Ø ${String.format("%.0f%%", summary.scorePct)}",
++                accent = accent,
++                modifier = Modifier
++                    .align(Alignment.TopEnd)
++                    .padding(8.dp)
++            )
++        }
++
++        if (selectedPlayer != null) {
++            val avgLink = if (connectedEdges.isEmpty()) 0.0 else connectedEdges.map { it.strength }.average() * 100.0
++            Row(
++                modifier = Modifier.fillMaxWidth(),
++                horizontalArrangement = Arrangement.SpaceBetween,
++                verticalAlignment = Alignment.CenterVertically
++            ) {
++                Text(
++                    text = "${selectedPlayer.name} (${selectedPlayer.primaryPosition} · OVR ${selectedPlayer.effectiveOvr})",
++                    style = MaterialTheme.typography.bodySmall,
++                    color = Color(0xFFF8FAFC),
++                    fontWeight = FontWeight.SemiBold,
++                    maxLines = 1,
++                    overflow = TextOverflow.Ellipsis,
++                    modifier = Modifier.weight(1f)
++                )
++                Spacer(modifier = Modifier.width(8.dp))
++                Text(
++                    text = "${connectedEdges.size} Links · Ø ${String.format("%.0f%%", avgLink)}",
++                    style = MaterialTheme.typography.labelSmall,
++                    color = accent,
++                    fontWeight = FontWeight.Bold
++                )
++            }
++        }
++    }
++}
++
++
+--- a/app/src/main/java/com/example/ui/screens/DashboardScreen.kt
++++ b/app/src/main/java/com/example/ui/screens/DashboardScreen.kt
+@@ -57,6 +57,7 @@
+ import com.example.data.model.DataSourceMode
+ import com.example.ui.CockpitData
+ import com.example.ui.QuickTipUiState
++import com.example.ui.components.CinematicEnvironmentBackdrop
+ import com.example.ui.components.CloudStatusChip
+ import com.example.ui.components.ConfidenceMeter
+ import com.example.ui.components.DataModeSwitcher
+@@ -107,7 +108,12 @@
+     val doneToday = data.drills.count { it.completedToday }
+     val wins = data.matches.count { it.goalsFor > it.goalsAgainst }
+ 
+-    NebulaAmbientBackdrop {
++    CinematicEnvironmentBackdrop(
++        backdropResId = R.drawable.img_r3_home_night_stadium,
++        backdropAlpha = 0.44f,
++        topScrimAlpha = 0.50f,
++        bottomScrimAlpha = 0.96f
++    ) {
+         LazyColumn(
+             modifier = Modifier.fillMaxSize(),
+             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+--- a/app/src/main/java/com/example/ui/screens/SquadScreens.kt
++++ b/app/src/main/java/com/example/ui/screens/SquadScreens.kt
+@@ -47,16 +47,20 @@
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.Color
+ import androidx.compose.ui.platform.testTag
+ import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.unit.dp
++import com.example.R
+ import com.example.data.local.DemoSeedData
+ import com.example.data.model.DataSourceMode
+ import com.example.data.model.PlayerCardEntity
+ import com.example.ui.CockpitData
+ import com.example.ui.components.AttributeRadarCanvas
+ import com.example.ui.components.BalanceMatrixRow
++import com.example.ui.components.CinematicEnvironmentBackdrop
++import com.example.ui.components.LicenseFreePlayerCrest
+ import com.example.ui.components.QuickRouteChip
+ import com.example.ui.components.SectionHeader
+ import com.example.ui.components.StatusBadge
+@@ -103,7 +107,13 @@
+         if (posFilter == "ALLE") base else base.filter { it.primaryPosition == posFilter }
+     }
+ 
+-    Box(modifier = Modifier.fillMaxSize().background(TactixBackground)) {
++    CinematicEnvironmentBackdrop(
++        backdropResId = R.drawable.img_r3_squad_locker_room,
++        backdropAlpha = 0.40f,
++        topScrimAlpha = 0.56f,
++        bottomScrimAlpha = 0.96f
++    ) {
++        Box(modifier = Modifier.fillMaxSize()) {
+         LazyColumn(
+             modifier = Modifier.fillMaxSize(),
+             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 92.dp),
+@@ -254,6 +264,7 @@
+         ) {
+             Icon(Icons.Filled.Add, contentDescription = "Spieler manuell erfassen")
+         }
++        }
+     }
+ 
+     if (showAddDialog) {
+@@ -278,7 +289,13 @@
+         "MM" -> player.mmScore
+         else -> player.h2hScore
+     }
+-    TactixCard {
++    val tierBorder = when {
++        player.effectiveOvr >= 105 -> Color(0xFFEAB308).copy(alpha = 0.48f)
++        player.effectiveOvr >= 100 -> Color(0xFFA855F7).copy(alpha = 0.48f)
++        player.effectiveOvr >= 95 -> TactixPrimary.copy(alpha = 0.45f)
++        else -> TactixOutline
++    }
++    TactixCard(borderColor = tierBorder) {
+         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+             Row(
+                 modifier = Modifier.fillMaxWidth(),
+@@ -290,22 +307,14 @@
+                     horizontalArrangement = Arrangement.spacedBy(10.dp),
+                     modifier = Modifier.weight(1f)
+                 ) {
+-                    Surface(
+-                        shape = RoundedCornerShape(10.dp),
+-                        color = TactixSurfaceVariant,
+-                        border = BorderStroke(1.dp, TactixPrimary.copy(alpha = 0.5f))
+-                    ) {
+-                        Column(
+-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+-                            horizontalAlignment = Alignment.CenterHorizontally
+-                        ) {
+-                            Text("${player.effectiveOvr}", style = MaterialTheme.typography.titleMedium, color = TactixPrimary, fontWeight = FontWeight.Bold)
+-                            Text(player.primaryPosition, style = MaterialTheme.typography.labelSmall, color = TactixTextSecondary)
+-                        }
+-                    }
++                    LicenseFreePlayerCrest(
++                        position = player.primaryPosition,
++                        effectiveOvr = player.effectiveOvr,
++                        rankLevel = player.rankLevel
++                    )
+                     Column {
+                         Text(player.name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+-                        Text("${player.cardVersionLabel} · ${player.programEvent}", style = MaterialTheme.typography.bodySmall, color = TactixTextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
++                        Text("${player.cardVersionLabel} · ${player.programEvent}", style = MaterialTheme.typography.bodySmall, color = Color(0xFFCBD5E1), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                             VerificationBadge(player.verificationStatus)
+                             Text("Rang ${player.rankLevel} · Lv ${player.trainingLevel}", style = MaterialTheme.typography.labelSmall, color = TactixTextSecondary)
+--- a/app/src/main/java/com/example/ui/screens/VisionMatchScreens.kt
++++ b/app/src/main/java/com/example/ui/screens/VisionMatchScreens.kt
+@@ -66,6 +66,7 @@
+ import com.example.data.model.VideoAssetEntity
+ import com.example.ui.CockpitData
+ import com.example.ui.VisionAiUiState
++import com.example.ui.components.CinematicEnvironmentBackdrop
+ import com.example.ui.components.ConfidenceMeter
+ import com.example.ui.components.MatchEventPitchMap
+ import com.example.ui.components.SectionHeader
+@@ -130,10 +131,14 @@
+         "8. KICK KI-Empfehlungen (Gemini)" to "AKTIV"
+     )
+ 
++    CinematicEnvironmentBackdrop(
++        backdropResId = R.drawable.img_r3_vision_science_lab,
++        backdropAlpha = 0.36f,
++        topScrimAlpha = 0.56f,
++        bottomScrimAlpha = 0.96f
++    ) {
+     LazyColumn(
+-        modifier = Modifier
+-            .fillMaxSize()
+-            .background(TactixBackground),
++        modifier = Modifier.fillMaxSize(),
+         contentPadding = PaddingValues(16.dp),
+         verticalArrangement = Arrangement.spacedBy(12.dp)
+     ) {
+@@ -149,7 +154,7 @@
+                 Text(
+                     "Gameplay-Import, Screenshot-Analyse & MediaProjection-Architektur",
+                     style = MaterialTheme.typography.bodySmall,
+-                    color = TactixTextSecondary
++                    color = Color(0xFFCBD5E1)
+                 )
+             }
+         }
+@@ -158,19 +163,26 @@
+             Box(
+                 modifier = Modifier
+                     .fillMaxWidth()
+-                    .height(140.dp)
++                    .height(156.dp)
+                     .clip(RoundedCornerShape(16.dp))
+             ) {
+                 Image(
+-                    painter = painterResource(id = R.drawable.img_vision_pitch),
+-                    contentDescription = "Computer Vision Spielfeld Overlay",
++                    painter = painterResource(id = R.drawable.img_r3_vision_science_lab),
++                    contentDescription = "Sportwissenschaftliches Biomechanik-Labor ohne Vereinslogos",
+                     modifier = Modifier.fillMaxSize(),
+                     contentScale = ContentScale.Crop
+                 )
+                 Box(
+                     modifier = Modifier
+                         .fillMaxSize()
+-                        .background(Brush.verticalGradient(listOf(Color.Transparent, TactixBackground.copy(alpha = 0.88f))))
++                        .background(
++                            Brush.verticalGradient(
++                                listOf(
++                                    TactixBackground.copy(alpha = 0.16f),
++                                    TactixBackground.copy(alpha = 0.90f)
++                                )
++                            )
++                        )
+                 )
+                 Row(
+                     modifier = Modifier
+@@ -368,12 +380,13 @@
+                     Text(
+                         "Wichtig: Private Gameplay-Videos verlassen das Gerät niemals automatisch und werden nicht im öffentlichen GitHub-Repo gespeichert.",
+                         style = MaterialTheme.typography.bodySmall,
+-                        color = TactixTextMuted
++                        color = Color(0xFFCBD5E1)
+                     )
+                 }
+             }
+         }
+     }
++    }
+ }
+ 
+ @Composable
+--- a/app/src/main/java/com/example/ui/screens/AnalyticsTrainingMarketScreens.kt
++++ b/app/src/main/java/com/example/ui/screens/AnalyticsTrainingMarketScreens.kt
+@@ -1,6 +1,7 @@
+ package com.example.ui.screens
+ 
+ import androidx.compose.foundation.background
++import androidx.compose.foundation.horizontalScroll
+ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.PaddingValues
+@@ -14,6 +15,7 @@
+ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.lazy.LazyColumn
+ import androidx.compose.foundation.lazy.items
++import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.material.icons.Icons
+ import androidx.compose.material.icons.filled.CheckCircle
+ import androidx.compose.material.icons.filled.CloudUpload
+@@ -22,6 +24,8 @@
+ import androidx.compose.material.icons.filled.RadioButtonUnchecked
+ import androidx.compose.material.icons.filled.ShowChart
+ import androidx.compose.material.icons.filled.SportsSoccer
++import androidx.compose.material3.FilterChip
++import androidx.compose.material3.FilterChipDefaults
+ import androidx.compose.material3.Icon
+ import androidx.compose.material3.IconButton
+ import androidx.compose.material3.MaterialTheme
+@@ -33,13 +37,18 @@
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.platform.testTag
+ import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.unit.dp
+ import com.example.data.analytics.DynamicPlayerIntelligence
+ import com.example.data.model.DataSourceMode
++import com.example.data.model.PlayerCardEntity
+ import com.example.data.model.TrainingDrillEntity
+ import com.example.ui.CockpitData
++import com.example.ui.components.AttributeRadarCanvas
+ import com.example.ui.components.BalanceMatrixRow
++import com.example.ui.components.ChemistryNetworkCanvas
+ import com.example.ui.components.ConfidenceIntervalRow
+ import com.example.ui.components.ConfidenceMeter
+ import com.example.ui.components.EventHeatmapCanvas
+@@ -95,6 +104,47 @@
+     val chemistry = remember(data.squadPlayers) {
+         DynamicPlayerIntelligence.computeChemistryNetwork(data.squadPlayers)
+     }
++    val radarPool = remember(data.squadPlayers, data.players) {
++        if (data.squadPlayers.isNotEmpty()) data.squadPlayers else data.players
++    }
++    var selectedRadarPlayerId by remember(radarPool) { mutableStateOf(radarPool.firstOrNull()?.id) }
++    val selectedRadarPlayer = radarPool.firstOrNull { it.id == selectedRadarPlayerId } ?: radarPool.firstOrNull()
++    val teamAvgEntity = remember(data.squadPlayers, avgPace, avgShot, avgPass, avgDrib, avgDef, avgPhy) {
++        if (data.squadPlayers.isEmpty()) null else PlayerCardEntity(
++            id = "__team_avg__",
++            playerIdentityId = "__team_avg__",
++            name = "Team-Ø",
++            cardVersionLabel = "Kader-Durchschnitt",
++            programEvent = "",
++            primaryPosition = "XI",
++            altPositionsCsv = "",
++            baseOvr = data.teamOvr,
++            rankLevel = 0,
++            trainingLevel = 0,
++            pace = avgPace,
++            shooting = avgShot,
++            passing = avgPass,
++            dribbling = avgDrib,
++            defending = avgDef,
++            physical = avgPhy,
++            heightCm = 180,
++            age = 25,
++            weakFoot = 4,
++            skillMoves = 4,
++            traitsCsv = "",
++            marketPriceMillions = 0.0,
++            h2hScore = 0,
++            vsaScore = 0,
++            mmScore = 0,
++            source = "DERIVED",
++            observedAt = "",
++            dataVersion = "1",
++            confidence = 1f,
++            verificationStatus = "ABGELEITET",
++            isInSquad = false,
++            squadSlotIndex = -1
++        )
++    }
+ 
+     val activeMode = data.activeMode
+     val modeAccent = when (activeMode) {
+@@ -208,6 +258,47 @@
+ 
+         item {
+             TactixCard(borderColor = TactixPrimary.copy(alpha = 0.45f)) {
++                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
++                    SectionHeader("Interaktiver Attribut-Radar", badge = "VS TEAM-Ø", badgeColor = TactixPrimary)
++                    if (selectedRadarPlayer == null || teamAvgEntity == null) {
++                        Text(
++                            "Erfasse oder aktiviere Spieler in der Startelf, um ein Radar-Profil gegen den Team-Durchschnitt zu vergleichen.",
++                            style = MaterialTheme.typography.bodySmall,
++                            color = Color(0xFFCBD5E1)
++                        )
++                    } else {
++                        Row(
++                            modifier = Modifier
++                                .fillMaxWidth()
++                                .horizontalScroll(rememberScrollState()),
++                            horizontalArrangement = Arrangement.spacedBy(6.dp)
++                        ) {
++                            radarPool.forEach { p ->
++                                FilterChip(
++                                    selected = p.id == selectedRadarPlayer.id,
++                                    onClick = { selectedRadarPlayerId = p.id },
++                                    label = { Text("${p.primaryPosition} · ${p.name}", style = MaterialTheme.typography.labelSmall) },
++                                    colors = FilterChipDefaults.filterChipColors(
++                                        selectedContainerColor = TactixPrimary.copy(alpha = 0.22f),
++                                        selectedLabelColor = TactixPrimary
++                                    ),
++                                    modifier = Modifier.height(48.dp).testTag("radar_chip_${p.id}")
++                                )
++                            }
++                        }
++                        AttributeRadarCanvas(left = selectedRadarPlayer, right = teamAvgEntity)
++                        Text(
++                            "Tippe oben auf einen Spieler, um TEM/SCH/PAS/DRI/DEF/PHY live gegen den aktuellen Kader-Durchschnitt zu vergleichen.",
++                            style = MaterialTheme.typography.labelSmall,
++                            color = Color(0xFFCBD5E1)
++                        )
++                    }
++                }
++            }
++        }
++
++        item {
++            TactixCard(borderColor = TactixPrimary.copy(alpha = 0.45f)) {
+                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                     SectionHeader("Modell-Schätzung & Konfidenzintervall", badge = "EXTERN", badgeColor = TactixPrimary)
+                     if (passBayes == null || passEwma == null) {
+@@ -266,21 +357,26 @@
+ 
+         item {
+             TactixCard(borderColor = U7Emerald.copy(alpha = 0.4f)) {
+-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
++                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                     SectionHeader("Teamchemie-Netzwerk (Graph)", badge = if (chemistry == null) "—" else "${chemistry.edgeCount} KANTEN", badgeColor = U7Emerald)
+                     if (chemistry == null) {
+                         Text(
+                             "Mindestens 2 aufgestellte Spieler benötigt, um Chemie-Kanten zu berechnen.",
+                             style = MaterialTheme.typography.bodySmall,
+-                            color = TactixTextSecondary
++                            color = Color(0xFFCBD5E1)
+                         )
+                     } else {
++                        ChemistryNetworkCanvas(
++                            squadPlayers = data.squadPlayers,
++                            summary = chemistry,
++                            accent = U7Emerald
++                        )
+                         ConfidenceMeter(
+                             label = "Netzwerk-Dichte (${chemistry.activePlayers} Spieler)",
+                             confidence = (chemistry.scorePct / 100.0).toFloat(),
+                             accent = U7Emerald
+                         )
+-                        Text(chemistry.noteDe, style = MaterialTheme.typography.labelSmall, color = TactixTextMuted)
++                        Text(chemistry.noteDe, style = MaterialTheme.typography.labelSmall, color = Color(0xFFCBD5E1))
+                     }
+                 }
+             }
+--- a/app/src/main/java/com/example/ui/screens/CoachScreen.kt
++++ b/app/src/main/java/com/example/ui/screens/CoachScreen.kt
+@@ -22,6 +22,7 @@
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.heightIn
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.width
+@@ -33,6 +34,7 @@
+ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.material.icons.Icons
+ import androidx.compose.material.icons.automirrored.filled.Send
++import androidx.compose.material.icons.filled.ArrowDropDown
+ import androidx.compose.material.icons.filled.AutoAwesome
+ import androidx.compose.material.icons.filled.Bolt
+ import androidx.compose.material.icons.filled.DeleteSweep
+@@ -40,6 +42,8 @@
+ import androidx.compose.material3.Button
+ import androidx.compose.material3.ButtonDefaults
+ import androidx.compose.material3.CircularProgressIndicator
++import androidx.compose.material3.DropdownMenu
++import androidx.compose.material3.DropdownMenuItem
+ import androidx.compose.material3.FilterChip
+ import androidx.compose.material3.FilterChipDefaults
+ import androidx.compose.material3.Icon
+@@ -58,6 +62,7 @@
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.clip
+ import androidx.compose.ui.draw.scale
++import androidx.compose.ui.graphics.Color
+ import androidx.compose.ui.graphics.StrokeCap
+ import androidx.compose.ui.graphics.asImageBitmap
+ import androidx.compose.ui.graphics.drawscope.Stroke
+@@ -65,6 +70,7 @@
+ import androidx.compose.ui.platform.testTag
+ import androidx.compose.ui.res.painterResource
+ import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.unit.dp
+ import com.example.R
+ import com.example.data.model.DataSourceMode
+@@ -73,6 +79,7 @@
+ import com.example.data.firebase.TactixImageResolution
+ import com.example.ui.CockpitData
+ import com.example.ui.ImageGenUiState
++import com.example.ui.components.CinematicEnvironmentBackdrop
+ import com.example.ui.components.SectionHeader
+ import com.example.ui.components.StatusBadge
+ import com.example.ui.components.TactixCard
+@@ -141,10 +148,14 @@
+         animatedScale to animatedSweepAngle
+     }
+ 
++    CinematicEnvironmentBackdrop(
++        backdropResId = R.drawable.img_r3_coach_center,
++        backdropAlpha = 0.36f,
++        topScrimAlpha = 0.62f,
++        bottomScrimAlpha = 0.96f
++    ) {
+     Column(
+-        modifier = Modifier
+-            .fillMaxSize()
+-            .background(TactixBackground)
++        modifier = Modifier.fillMaxSize()
+     ) {
+         // Header with animated KICK avatar + radar status ring
+         Row(
+@@ -204,7 +215,9 @@
+                             else -> "gemini-nano-banana-3 · ${selectedResolution.label}"
+                         },
+                         style = MaterialTheme.typography.labelSmall,
+-                        color = if (isBusy) ringColor else TactixTextMuted
++                        color = if (isBusy) ringColor else Color(0xFFCBD5E1),
++                        maxLines = 1,
++                        overflow = TextOverflow.Ellipsis
+                     )
+                 }
+             }
+@@ -250,39 +263,123 @@
+                 }
+             }
+ 
+-            // Persona & Model Selection
++            // Labeled 2-column Role & Model Selectors (clear labels, zero clipped options, >= 48dp targets)
++            var roleMenuExpanded by remember { mutableStateOf(false) }
++            var modelMenuExpanded by remember { mutableStateOf(false) }
++
+             Row(
+                 modifier = Modifier
+                     .fillMaxWidth()
+-                    .horizontalScroll(rememberScrollState())
+-                    .padding(horizontal = 16.dp),
+-                horizontalArrangement = Arrangement.spacedBy(6.dp)
++                    .padding(horizontal = 16.dp, vertical = 2.dp),
++                horizontalArrangement = Arrangement.spacedBy(8.dp)
+             ) {
+-                TactixCoachPersona.entries.forEach { persona ->
+-                    FilterChip(
+-                        selected = persona == selectedPersona,
+-                        onClick = { onSelectPersona(persona) },
+-                        label = { Text(persona.labelDe, style = MaterialTheme.typography.labelSmall) },
+-                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = TactixSecondary.copy(alpha = 0.2f), selectedLabelColor = TactixSecondary),
+-                        modifier = Modifier.height(48.dp)
+-                    )
++                Box(modifier = Modifier.weight(1f)) {
++                    Surface(
++                        onClick = { roleMenuExpanded = true },
++                        shape = RoundedCornerShape(12.dp),
++                        color = TactixSurface.copy(alpha = 0.92f),
++                        border = BorderStroke(1.dp, TactixSecondary.copy(alpha = 0.55f)),
++                        modifier = Modifier
++                            .fillMaxWidth()
++                            .heightIn(min = 54.dp)
++                            .testTag("coach_role_selector")
++                    ) {
++                        Row(
++                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
++                            verticalAlignment = Alignment.CenterVertically,
++                            horizontalArrangement = Arrangement.SpaceBetween
++                        ) {
++                            Column(modifier = Modifier.weight(1f)) {
++                                Text("ROLLE", style = MaterialTheme.typography.labelSmall, color = TactixSecondary, fontWeight = FontWeight.Bold)
++                                Text(
++                                    selectedPersona.labelDe,
++                                    style = MaterialTheme.typography.bodySmall,
++                                    color = Color(0xFFF8FAFC),
++                                    fontWeight = FontWeight.SemiBold,
++                                    maxLines = 1,
++                                    overflow = TextOverflow.Ellipsis
++                                )
++                            }
++                            Icon(Icons.Filled.ArrowDropDown, contentDescription = "Rolle wählen", tint = Color(0xFFCBD5E1))
++                        }
++                    }
++                    DropdownMenu(
++                        expanded = roleMenuExpanded,
++                        onDismissRequest = { roleMenuExpanded = false },
++                        modifier = Modifier.background(TactixSurface)
++                    ) {
++                        TactixCoachPersona.entries.forEach { persona ->
++                            DropdownMenuItem(
++                                text = {
++                                    Text(
++                                        persona.labelDe,
++                                        color = if (persona == selectedPersona) TactixSecondary else Color(0xFFF8FAFC),
++                                        fontWeight = if (persona == selectedPersona) FontWeight.Bold else FontWeight.Normal
++                                    )
++                                },
++                                onClick = {
++                                    onSelectPersona(persona)
++                                    roleMenuExpanded = false
++                                }
++                            )
++                        }
++                    }
+                 }
+-            }
+-            Row(
+-                modifier = Modifier
+-                    .fillMaxWidth()
+-                    .horizontalScroll(rememberScrollState())
+-                    .padding(horizontal = 16.dp),
+-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+-            ) {
+-                TactixAiModel.entries.forEach { model ->
+-                    FilterChip(
+-                        selected = model == selectedModel,
+-                        onClick = { onSelectModel(model) },
+-                        label = { Text("${model.labelDe} · ${model.badgeDe}", style = MaterialTheme.typography.labelSmall) },
+-                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = TactixPrimary.copy(alpha = 0.2f), selectedLabelColor = TactixPrimary),
+-                        modifier = Modifier.height(48.dp).testTag("model_chip_${model.name.lowercase()}")
+-                    )
++
++                Box(modifier = Modifier.weight(1f)) {
++                    Surface(
++                        onClick = { modelMenuExpanded = true },
++                        shape = RoundedCornerShape(12.dp),
++                        color = TactixSurface.copy(alpha = 0.92f),
++                        border = BorderStroke(1.dp, TactixPrimary.copy(alpha = 0.55f)),
++                        modifier = Modifier
++                            .fillMaxWidth()
++                            .heightIn(min = 54.dp)
++                            .testTag("coach_model_selector")
++                    ) {
++                        Row(
++                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
++                            verticalAlignment = Alignment.CenterVertically,
++                            horizontalArrangement = Arrangement.SpaceBetween
++                        ) {
++                            Column(modifier = Modifier.weight(1f)) {
++                                Text("KI-MODELL", style = MaterialTheme.typography.labelSmall, color = TactixPrimary, fontWeight = FontWeight.Bold)
++                                Text(
++                                    "${selectedModel.labelDe} · ${selectedModel.badgeDe}",
++                                    style = MaterialTheme.typography.bodySmall,
++                                    color = Color(0xFFF8FAFC),
++                                    fontWeight = FontWeight.SemiBold,
++                                    maxLines = 1,
++                                    overflow = TextOverflow.Ellipsis
++                                )
++                            }
++                            Icon(Icons.Filled.ArrowDropDown, contentDescription = "KI-Modell wählen", tint = Color(0xFFCBD5E1))
++                        }
++                    }
++                    DropdownMenu(
++                        expanded = modelMenuExpanded,
++                        onDismissRequest = { modelMenuExpanded = false },
++                        modifier = Modifier.background(TactixSurface)
++                    ) {
++                        TactixAiModel.entries.forEach { model ->
++                            DropdownMenuItem(
++                                text = {
++                                    Column {
++                                        Text(
++                                            "${model.labelDe} · ${model.badgeDe}",
++                                            color = if (model == selectedModel) TactixPrimary else Color(0xFFF8FAFC),
++                                            fontWeight = if (model == selectedModel) FontWeight.Bold else FontWeight.Normal
++                                        )
++                                        Text(model.descriptionDe, style = MaterialTheme.typography.labelSmall, color = Color(0xFFCBD5E1))
++                                    }
++                                },
++                                onClick = {
++                                    onSelectModel(model)
++                                    modelMenuExpanded = false
++                                }
++                            )
++                        }
++                    }
+                 }
+             }
+ 
+@@ -291,36 +388,73 @@
+                 state = listState,
+                 modifier = Modifier.weight(1f).fillMaxWidth(),
+                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+-                verticalArrangement = Arrangement.spacedBy(8.dp)
++                verticalArrangement = Arrangement.spacedBy(10.dp)
+             ) {
+                 if (data.coachMessages.isEmpty() && !isChatLoading) {
+                     item {
+-                        TactixCard(borderColor = TactixPrimary.copy(alpha = 0.35f)) {
+-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+-                                Text("Starte deine Coaching-Session", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
++                        TactixCard(borderColor = TactixPrimary.copy(alpha = 0.45f)) {
++                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
++                                SectionHeader(
++                                    title = "Coaching-Zentrum bereit",
++                                    badge = selectedPersona.labelDe.uppercase(),
++                                    badgeColor = TactixSecondary
++                                )
+                                 Text(
+-                                    "Aktuelles Modell: ${selectedModel.modelId} (${selectedModel.descriptionDe}). Verlauf wird lokal in Room gespeichert.",
++                                    text = "Modell: ${selectedModel.labelDe} (${selectedModel.modelId}) — ${selectedModel.descriptionDe}. Verlauf wird lokal in Room gespeichert.",
+                                     style = MaterialTheme.typography.bodySmall,
+-                                    color = TactixTextSecondary
++                                    color = Color(0xFFCBD5E1)
++                                )
++                                Row(
++                                    modifier = Modifier.fillMaxWidth(),
++                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
++                                ) {
++                                    CoachContextChip("Formation", data.consents.activeFormation, TactixPrimary, Modifier.weight(1f))
++                                    CoachContextChip("Kader", "${data.squadPlayers.size}/11", TactixSecondary, Modifier.weight(1f))
++                                    CoachContextChip("Matches", "${data.matches.size}", TactixAnalytics, Modifier.weight(1f))
++                                }
++                            }
++                        }
++                    }
++
++                    item {
++                        TactixCard(borderColor = TactixOutline) {
++                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
++                                SectionHeader(
++                                    title = "Schnellstart-Prompts",
++                                    badge = data.activeMode.labelDe,
++                                    badgeColor = TactixPrimary
+                                 )
+                                 listOf(
+-                                    "Optimiere mein 4-3-3 Holding für schnelles Direktpassspiel",
+-                                    "Wann lohnt sich Heel-to-Heel im 1v1 vor dem Strafraum?",
+-                                    "Erstelle einen 20-Min-Plan für Flanken & Freistöße"
+-                                ).forEach { suggestion ->
++                                    "KICK · Taktik" to "Optimiere mein ${data.consents.activeFormation} für schnelles Direktpassspiel",
++                                    "KICK · 1v1" to "Wann lohnt sich Heel-to-Heel im 1v1 vor dem Strafraum?",
++                                    "VISION · Drill" to "Erstelle einen 20-Min-Plan für Flanken & Freistöße",
++                                    "SCOUT · Kader" to "Welche Positionslücke sollte ich laut meinen aktuellen Kaderdaten zuerst schließen?"
++                                ).forEach { (tag, suggestion) ->
+                                     Surface(
+                                         onClick = { onSendMessage(suggestion) },
+-                                        shape = RoundedCornerShape(10.dp),
+-                                        color = TactixSurfaceVariant,
++                                        shape = RoundedCornerShape(12.dp),
++                                        color = TactixSurfaceVariant.copy(alpha = 0.90f),
+                                         border = BorderStroke(1.dp, TactixOutline),
+-                                        modifier = Modifier.fillMaxWidth()
++                                        modifier = Modifier
++                                            .fillMaxWidth()
++                                            .heightIn(min = 52.dp)
+                                     ) {
+-                                        Text(
+-                                            text = suggestion,
+-                                            style = MaterialTheme.typography.bodySmall,
+-                                            color = TactixPrimary,
+-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)
+-                                        )
++                                        Column(
++                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
++                                            verticalArrangement = Arrangement.spacedBy(2.dp)
++                                        ) {
++                                            Text(
++                                                text = tag,
++                                                style = MaterialTheme.typography.labelSmall,
++                                                color = TactixPrimary,
++                                                fontWeight = FontWeight.Bold
++                                            )
++                                            Text(
++                                                text = suggestion,
++                                                style = MaterialTheme.typography.bodySmall,
++                                                color = Color(0xFFF8FAFC)
++                                            )
++                                        }
+                                     }
+                                 }
+                             }
+@@ -512,4 +646,28 @@
+             }
+         }
+     }
++    }
++}
++
++@Composable
++private fun CoachContextChip(
++    label: String,
++    value: String,
++    accent: Color,
++    modifier: Modifier = Modifier
++) {
++    Surface(
++        modifier = modifier,
++        shape = RoundedCornerShape(10.dp),
++        color = TactixSurfaceVariant.copy(alpha = 0.9f),
++        border = BorderStroke(1.dp, accent.copy(alpha = 0.35f))
++    ) {
++        Column(
++            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
++            verticalArrangement = Arrangement.spacedBy(2.dp)
++        ) {
++            Text(label, style = MaterialTheme.typography.labelSmall, color = Color(0xFFCBD5E1))
++            Text(value, style = MaterialTheme.typography.titleSmall, color = Color(0xFFF8FAFC), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
++        }
++    }
+ }
+# BINARY NEW FILE: app/src/main/res/drawable/img_r3_coach_center.jpg (777504 bytes, sha256=c218262b812a2f92d5ecc71d8985c4088ddd5af6fa0fcc8af87e1263219dd27e)
+# BINARY NEW FILE: app/src/main/res/drawable/img_r3_home_night_stadium.jpg (807082 bytes, sha256=3b93e4c5351e12b3ba5c219832d1c0873b09b5b95e2fc0931a2d9fec81fd6950)
+# BINARY NEW FILE: app/src/main/res/drawable/img_r3_squad_locker_room.jpg (624445 bytes, sha256=d89367ef730734966e9c385b49b3849a686888f48c2c2d392f244b0e05eb78b3)
+# BINARY NEW FILE: app/src/main/res/drawable/img_r3_vision_science_lab.jpg (833092 bytes, sha256=cac71b5147f7555440d6fdfe8e68156f81b4540f14bc8bc6c16ca3e5a9cd1464)

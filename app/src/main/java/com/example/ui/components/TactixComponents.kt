@@ -1,8 +1,10 @@
 package com.example.ui.components
 
 import android.animation.ValueAnimator
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -39,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -48,7 +51,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -67,7 +72,9 @@ import com.example.ui.theme.TactixTextSecondary
 import com.example.ui.theme.TactixWarning
 import com.example.ui.theme.U7Background
 import com.example.ui.theme.U7Cyan
+import com.example.ui.theme.U7Gold
 import com.example.ui.theme.U7Purple
+import com.example.ui.theme.U7Surface
 import com.example.ui.theme.U7SurfaceGlass
 import com.example.ui.theme.U7_NEBULA_INTENSITY
 
@@ -101,6 +108,157 @@ fun NebulaAmbientBackdrop(
             )
     ) {
         content()
+    }
+}
+
+/**
+ * E08-R3 Cinematic Environment Layer: subtle unbranded real-world football backdrop
+ * beneath a high-contrast #060B14 vertical scrim (>= 4.5:1 WCAG AA readability) and
+ * restrained U7S_03 cyan / U7S_01 purple accents. Static by default (reduced-motion safe).
+ */
+@Composable
+fun CinematicEnvironmentBackdrop(
+    @DrawableRes backdropResId: Int,
+    backdropAlpha: Float = 0.42f,
+    topScrimAlpha: Float = 0.54f,
+    bottomScrimAlpha: Float = 0.96f,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(U7Background)
+    ) {
+        Image(
+            painter = painterResource(id = backdropResId),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxSize()
+                .alpha(backdropAlpha)
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0.0f to U7Background.copy(alpha = topScrimAlpha),
+                            0.36f to U7Background.copy(alpha = 0.80f),
+                            0.72f to U7Background.copy(alpha = 0.92f),
+                            1.0f to U7Background.copy(alpha = bottomScrimAlpha)
+                        )
+                    )
+                )
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(U7Cyan.copy(alpha = 0.14f * U7_NEBULA_INTENSITY), Color.Transparent),
+                        center = Offset(120f, 80f),
+                        radius = 780f
+                    )
+                )
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(U7Purple.copy(alpha = 0.14f * U7_NEBULA_INTENSITY), Color.Transparent),
+                        center = Offset(980f, 420f),
+                        radius = 840f
+                    )
+                )
+        )
+        content()
+    }
+}
+
+/**
+ * Original, license-free geometric player card badge (no real club crests, sponsors, or portraits).
+ * Visual tier border is purely derived from effectiveOvr.
+ */
+@Composable
+fun LicenseFreePlayerCrest(
+    position: String,
+    effectiveOvr: Int,
+    rankLevel: Int,
+    modifier: Modifier = Modifier
+) {
+    val tierColor = when {
+        effectiveOvr >= 105 -> U7Gold
+        effectiveOvr >= 100 -> U7Purple
+        effectiveOvr >= 95 -> U7Cyan
+        else -> TactixSecondary
+    }
+    Box(
+        modifier = modifier
+            .size(width = 58.dp, height = 68.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val shield = Path().apply {
+                moveTo(w * 0.50f, 2f)
+                lineTo(w - 3f, h * 0.16f)
+                lineTo(w - 3f, h * 0.64f)
+                lineTo(w * 0.50f, h - 2f)
+                lineTo(3f, h * 0.64f)
+                lineTo(3f, h * 0.16f)
+                close()
+            }
+            drawPath(
+                path = shield,
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        tierColor.copy(alpha = 0.28f),
+                        U7Surface.copy(alpha = 0.96f),
+                        U7Background
+                    )
+                )
+            )
+            drawPath(
+                path = shield,
+                color = tierColor.copy(alpha = 0.85f),
+                style = Stroke(width = 1.6.dp.toPx())
+            )
+            // Subtle inner geometric chevron
+            val chevron = Path().apply {
+                moveTo(w * 0.24f, h * 0.72f)
+                lineTo(w * 0.50f, h * 0.83f)
+                lineTo(w * 0.76f, h * 0.72f)
+            }
+            drawPath(
+                path = chevron,
+                color = tierColor.copy(alpha = 0.45f),
+                style = Stroke(width = 1.dp.toPx())
+            )
+        }
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(bottom = 6.dp)
+        ) {
+            Text(
+                text = "$effectiveOvr",
+                style = MaterialTheme.typography.titleMedium,
+                color = Color(0xFFF8FAFC),
+                fontWeight = FontWeight.ExtraBold
+            )
+            Text(
+                text = position,
+                style = MaterialTheme.typography.labelSmall,
+                color = tierColor,
+                fontWeight = FontWeight.Bold
+            )
+            if (rankLevel > 0) {
+                Text(
+                    text = "R$rankLevel",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color(0xFFCBD5E1)
+                )
+            }
+        }
     }
 }
 

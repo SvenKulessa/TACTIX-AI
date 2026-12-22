@@ -57,6 +57,7 @@ import com.example.R
 import com.example.data.model.DataSourceMode
 import com.example.ui.CockpitData
 import com.example.ui.QuickTipUiState
+import com.example.ui.components.CinematicEnvironmentBackdrop
 import com.example.ui.components.CloudStatusChip
 import com.example.ui.components.ConfidenceMeter
 import com.example.ui.components.DataModeSwitcher
@@ -107,7 +108,12 @@ fun DashboardScreen(
     val doneToday = data.drills.count { it.completedToday }
     val wins = data.matches.count { it.goalsFor > it.goalsAgainst }
 
-    NebulaAmbientBackdrop {
+    CinematicEnvironmentBackdrop(
+        backdropResId = R.drawable.img_r3_home_night_stadium,
+        backdropAlpha = 0.44f,
+        topScrimAlpha = 0.50f,
+        bottomScrimAlpha = 0.96f
+    ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),

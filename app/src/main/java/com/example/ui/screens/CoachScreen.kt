@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,6 +34,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.DeleteSweep
@@ -40,6 +42,8 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -58,6 +62,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -65,6 +70,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.DataSourceMode
@@ -73,6 +79,7 @@ import com.example.data.firebase.TactixCoachPersona
 import com.example.data.firebase.TactixImageResolution
 import com.example.ui.CockpitData
 import com.example.ui.ImageGenUiState
+import com.example.ui.components.CinematicEnvironmentBackdrop
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.StatusBadge
 import com.example.ui.components.TactixCard
@@ -141,10 +148,14 @@ fun CoachScreen(
         animatedScale to animatedSweepAngle
     }
 
+    CinematicEnvironmentBackdrop(
+        backdropResId = R.drawable.img_r3_coach_center,
+        backdropAlpha = 0.36f,
+        topScrimAlpha = 0.62f,
+        bottomScrimAlpha = 0.96f
+    ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(TactixBackground)
+        modifier = Modifier.fillMaxSize()
     ) {
         // Header with animated KICK avatar + radar status ring
         Row(
@@ -204,7 +215,9 @@ fun CoachScreen(
                             else -> "gemini-nano-banana-3 · ${selectedResolution.label}"
                         },
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (isBusy) ringColor else TactixTextMuted
+                        color = if (isBusy) ringColor else Color(0xFFCBD5E1),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -250,39 +263,123 @@ fun CoachScreen(
                 }
             }
 
-            // Persona & Model Selection
+            // Labeled 2-column Role & Model Selectors (clear labels, zero clipped options, >= 48dp targets)
+            var roleMenuExpanded by remember { mutableStateOf(false) }
+            var modelMenuExpanded by remember { mutableStateOf(false) }
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    .padding(horizontal = 16.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                TactixCoachPersona.entries.forEach { persona ->
-                    FilterChip(
-                        selected = persona == selectedPersona,
-                        onClick = { onSelectPersona(persona) },
-                        label = { Text(persona.labelDe, style = MaterialTheme.typography.labelSmall) },
-                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = TactixSecondary.copy(alpha = 0.2f), selectedLabelColor = TactixSecondary),
-                        modifier = Modifier.height(48.dp)
-                    )
+                Box(modifier = Modifier.weight(1f)) {
+                    Surface(
+                        onClick = { roleMenuExpanded = true },
+                        shape = RoundedCornerShape(12.dp),
+                        color = TactixSurface.copy(alpha = 0.92f),
+                        border = BorderStroke(1.dp, TactixSecondary.copy(alpha = 0.55f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 54.dp)
+                            .testTag("coach_role_selector")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("ROLLE", style = MaterialTheme.typography.labelSmall, color = TactixSecondary, fontWeight = FontWeight.Bold)
+                                Text(
+                                    selectedPersona.labelDe,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFFF8FAFC),
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Icon(Icons.Filled.ArrowDropDown, contentDescription = "Rolle wählen", tint = Color(0xFFCBD5E1))
+                        }
+                    }
+                    DropdownMenu(
+                        expanded = roleMenuExpanded,
+                        onDismissRequest = { roleMenuExpanded = false },
+                        modifier = Modifier.background(TactixSurface)
+                    ) {
+                        TactixCoachPersona.entries.forEach { persona ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        persona.labelDe,
+                                        color = if (persona == selectedPersona) TactixSecondary else Color(0xFFF8FAFC),
+                                        fontWeight = if (persona == selectedPersona) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                },
+                                onClick = {
+                                    onSelectPersona(persona)
+                                    roleMenuExpanded = false
+                                }
+                            )
+                        }
+                    }
                 }
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                TactixAiModel.entries.forEach { model ->
-                    FilterChip(
-                        selected = model == selectedModel,
-                        onClick = { onSelectModel(model) },
-                        label = { Text("${model.labelDe} · ${model.badgeDe}", style = MaterialTheme.typography.labelSmall) },
-                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = TactixPrimary.copy(alpha = 0.2f), selectedLabelColor = TactixPrimary),
-                        modifier = Modifier.height(48.dp).testTag("model_chip_${model.name.lowercase()}")
-                    )
+
+                Box(modifier = Modifier.weight(1f)) {
+                    Surface(
+                        onClick = { modelMenuExpanded = true },
+                        shape = RoundedCornerShape(12.dp),
+                        color = TactixSurface.copy(alpha = 0.92f),
+                        border = BorderStroke(1.dp, TactixPrimary.copy(alpha = 0.55f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 54.dp)
+                            .testTag("coach_model_selector")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("KI-MODELL", style = MaterialTheme.typography.labelSmall, color = TactixPrimary, fontWeight = FontWeight.Bold)
+                                Text(
+                                    "${selectedModel.labelDe} · ${selectedModel.badgeDe}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFFF8FAFC),
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Icon(Icons.Filled.ArrowDropDown, contentDescription = "KI-Modell wählen", tint = Color(0xFFCBD5E1))
+                        }
+                    }
+                    DropdownMenu(
+                        expanded = modelMenuExpanded,
+                        onDismissRequest = { modelMenuExpanded = false },
+                        modifier = Modifier.background(TactixSurface)
+                    ) {
+                        TactixAiModel.entries.forEach { model ->
+                            DropdownMenuItem(
+                                text = {
+                                    Column {
+                                        Text(
+                                            "${model.labelDe} · ${model.badgeDe}",
+                                            color = if (model == selectedModel) TactixPrimary else Color(0xFFF8FAFC),
+                                            fontWeight = if (model == selectedModel) FontWeight.Bold else FontWeight.Normal
+                                        )
+                                        Text(model.descriptionDe, style = MaterialTheme.typography.labelSmall, color = Color(0xFFCBD5E1))
+                                    }
+                                },
+                                onClick = {
+                                    onSelectModel(model)
+                                    modelMenuExpanded = false
+                                }
+                            )
+                        }
+                    }
                 }
             }
 
@@ -291,36 +388,73 @@ fun CoachScreen(
                 state = listState,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (data.coachMessages.isEmpty() && !isChatLoading) {
                     item {
-                        TactixCard(borderColor = TactixPrimary.copy(alpha = 0.35f)) {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("Starte deine Coaching-Session", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
+                        TactixCard(borderColor = TactixPrimary.copy(alpha = 0.45f)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                SectionHeader(
+                                    title = "Coaching-Zentrum bereit",
+                                    badge = selectedPersona.labelDe.uppercase(),
+                                    badgeColor = TactixSecondary
+                                )
                                 Text(
-                                    "Aktuelles Modell: ${selectedModel.modelId} (${selectedModel.descriptionDe}). Verlauf wird lokal in Room gespeichert.",
+                                    text = "Modell: ${selectedModel.labelDe} (${selectedModel.modelId}) — ${selectedModel.descriptionDe}. Verlauf wird lokal in Room gespeichert.",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = TactixTextSecondary
+                                    color = Color(0xFFCBD5E1)
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    CoachContextChip("Formation", data.consents.activeFormation, TactixPrimary, Modifier.weight(1f))
+                                    CoachContextChip("Kader", "${data.squadPlayers.size}/11", TactixSecondary, Modifier.weight(1f))
+                                    CoachContextChip("Matches", "${data.matches.size}", TactixAnalytics, Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    }
+
+                    item {
+                        TactixCard(borderColor = TactixOutline) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                SectionHeader(
+                                    title = "Schnellstart-Prompts",
+                                    badge = data.activeMode.labelDe,
+                                    badgeColor = TactixPrimary
                                 )
                                 listOf(
-                                    "Optimiere mein 4-3-3 Holding für schnelles Direktpassspiel",
-                                    "Wann lohnt sich Heel-to-Heel im 1v1 vor dem Strafraum?",
-                                    "Erstelle einen 20-Min-Plan für Flanken & Freistöße"
-                                ).forEach { suggestion ->
+                                    "KICK · Taktik" to "Optimiere mein ${data.consents.activeFormation} für schnelles Direktpassspiel",
+                                    "KICK · 1v1" to "Wann lohnt sich Heel-to-Heel im 1v1 vor dem Strafraum?",
+                                    "VISION · Drill" to "Erstelle einen 20-Min-Plan für Flanken & Freistöße",
+                                    "SCOUT · Kader" to "Welche Positionslücke sollte ich laut meinen aktuellen Kaderdaten zuerst schließen?"
+                                ).forEach { (tag, suggestion) ->
                                     Surface(
                                         onClick = { onSendMessage(suggestion) },
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = TactixSurfaceVariant,
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = TactixSurfaceVariant.copy(alpha = 0.90f),
                                         border = BorderStroke(1.dp, TactixOutline),
-                                        modifier = Modifier.fillMaxWidth()
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 52.dp)
                                     ) {
-                                        Text(
-                                            text = suggestion,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = TactixPrimary,
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)
-                                        )
+                                        Column(
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                        ) {
+                                            Text(
+                                                text = tag,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = TactixPrimary,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            Text(
+                                                text = suggestion,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = Color(0xFFF8FAFC)
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -510,6 +644,30 @@ fun CoachScreen(
                     }
                 }
             }
+        }
+    }
+    }
+}
+
+@Composable
+private fun CoachContextChip(
+    label: String,
+    value: String,
+    accent: Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(10.dp),
+        color = TactixSurfaceVariant.copy(alpha = 0.9f),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.35f))
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = Color(0xFFCBD5E1))
+            Text(value, style = MaterialTheme.typography.titleSmall, color = Color(0xFFF8FAFC), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

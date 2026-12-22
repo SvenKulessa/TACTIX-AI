@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudUpload
@@ -22,6 +24,8 @@ import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material.icons.filled.SportsSoccer
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -33,13 +37,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.analytics.DynamicPlayerIntelligence
 import com.example.data.model.DataSourceMode
+import com.example.data.model.PlayerCardEntity
 import com.example.data.model.TrainingDrillEntity
 import com.example.ui.CockpitData
+import com.example.ui.components.AttributeRadarCanvas
 import com.example.ui.components.BalanceMatrixRow
+import com.example.ui.components.ChemistryNetworkCanvas
 import com.example.ui.components.ConfidenceIntervalRow
 import com.example.ui.components.ConfidenceMeter
 import com.example.ui.components.EventHeatmapCanvas
@@ -94,6 +103,47 @@ fun AnalyticsHubScreen(
     }
     val chemistry = remember(data.squadPlayers) {
         DynamicPlayerIntelligence.computeChemistryNetwork(data.squadPlayers)
+    }
+    val radarPool = remember(data.squadPlayers, data.players) {
+        if (data.squadPlayers.isNotEmpty()) data.squadPlayers else data.players
+    }
+    var selectedRadarPlayerId by remember(radarPool) { mutableStateOf(radarPool.firstOrNull()?.id) }
+    val selectedRadarPlayer = radarPool.firstOrNull { it.id == selectedRadarPlayerId } ?: radarPool.firstOrNull()
+    val teamAvgEntity = remember(data.squadPlayers, avgPace, avgShot, avgPass, avgDrib, avgDef, avgPhy) {
+        if (data.squadPlayers.isEmpty()) null else PlayerCardEntity(
+            id = "__team_avg__",
+            playerIdentityId = "__team_avg__",
+            name = "Team-Ø",
+            cardVersionLabel = "Kader-Durchschnitt",
+            programEvent = "",
+            primaryPosition = "XI",
+            altPositionsCsv = "",
+            baseOvr = data.teamOvr,
+            rankLevel = 0,
+            trainingLevel = 0,
+            pace = avgPace,
+            shooting = avgShot,
+            passing = avgPass,
+            dribbling = avgDrib,
+            defending = avgDef,
+            physical = avgPhy,
+            heightCm = 180,
+            age = 25,
+            weakFoot = 4,
+            skillMoves = 4,
+            traitsCsv = "",
+            marketPriceMillions = 0.0,
+            h2hScore = 0,
+            vsaScore = 0,
+            mmScore = 0,
+            source = "DERIVED",
+            observedAt = "",
+            dataVersion = "1",
+            confidence = 1f,
+            verificationStatus = "ABGELEITET",
+            isInSquad = false,
+            squadSlotIndex = -1
+        )
     }
 
     val activeMode = data.activeMode
@@ -208,6 +258,47 @@ fun AnalyticsHubScreen(
 
         item {
             TactixCard(borderColor = TactixPrimary.copy(alpha = 0.45f)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionHeader("Interaktiver Attribut-Radar", badge = "VS TEAM-Ø", badgeColor = TactixPrimary)
+                    if (selectedRadarPlayer == null || teamAvgEntity == null) {
+                        Text(
+                            "Erfasse oder aktiviere Spieler in der Startelf, um ein Radar-Profil gegen den Team-Durchschnitt zu vergleichen.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFFCBD5E1)
+                        )
+                    } else {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            radarPool.forEach { p ->
+                                FilterChip(
+                                    selected = p.id == selectedRadarPlayer.id,
+                                    onClick = { selectedRadarPlayerId = p.id },
+                                    label = { Text("${p.primaryPosition} · ${p.name}", style = MaterialTheme.typography.labelSmall) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = TactixPrimary.copy(alpha = 0.22f),
+                                        selectedLabelColor = TactixPrimary
+                                    ),
+                                    modifier = Modifier.height(48.dp).testTag("radar_chip_${p.id}")
+                                )
+                            }
+                        }
+                        AttributeRadarCanvas(left = selectedRadarPlayer, right = teamAvgEntity)
+                        Text(
+                            "Tippe oben auf einen Spieler, um TEM/SCH/PAS/DRI/DEF/PHY live gegen den aktuellen Kader-Durchschnitt zu vergleichen.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color(0xFFCBD5E1)
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            TactixCard(borderColor = TactixPrimary.copy(alpha = 0.45f)) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SectionHeader("Modell-Schätzung & Konfidenzintervall", badge = "EXTERN", badgeColor = TactixPrimary)
                     if (passBayes == null || passEwma == null) {
@@ -266,21 +357,26 @@ fun AnalyticsHubScreen(
 
         item {
             TactixCard(borderColor = U7Emerald.copy(alpha = 0.4f)) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionHeader("Teamchemie-Netzwerk (Graph)", badge = if (chemistry == null) "—" else "${chemistry.edgeCount} KANTEN", badgeColor = U7Emerald)
                     if (chemistry == null) {
                         Text(
                             "Mindestens 2 aufgestellte Spieler benötigt, um Chemie-Kanten zu berechnen.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = TactixTextSecondary
+                            color = Color(0xFFCBD5E1)
                         )
                     } else {
+                        ChemistryNetworkCanvas(
+                            squadPlayers = data.squadPlayers,
+                            summary = chemistry,
+                            accent = U7Emerald
+                        )
                         ConfidenceMeter(
                             label = "Netzwerk-Dichte (${chemistry.activePlayers} Spieler)",
                             confidence = (chemistry.scorePct / 100.0).toFloat(),
                             accent = U7Emerald
                         )
-                        Text(chemistry.noteDe, style = MaterialTheme.typography.labelSmall, color = TactixTextMuted)
+                        Text(chemistry.noteDe, style = MaterialTheme.typography.labelSmall, color = Color(0xFFCBD5E1))
                     }
                 }
             }

@@ -1,7 +1,250 @@
-# TACTIX_AI_STUDIO_UNIVERSE7_E08 — Phase 1-2 Unified Patch
-# Base main SHA: 7dd0a21d33fcfab24d807a3792746c2848f5c984
-# Android/backend/sync_pilot/PR#3 files modified: 0 (implementation_before_approval forbidden)
+# TACTIX_AI_STUDIO_UNIVERSE7_E08 (E08-r2 complete patch)
+# Base main SHA: 286f63b253f62f8bc10a2cc96188000fb610dd6a
+# PR #3 touched: 0
 
+--- /dev/null
++++ b/app/src/main/java/com/example/data/analytics/DynamicPlayerIntelligence.kt
+@@ -0,0 +1,163 @@
++package com.example.data.analytics
++
++import com.example.data.model.MatchEntity
++import com.example.data.model.PlayerCardEntity
++import kotlin.math.exp
++import kotlin.math.sqrt
++
++/**
++ * Externe Leistungsanalyse (E08 — Universe 7 Soccer).
++ * - Unveränderliche EA-Basisattribute: keine Schreibzugriffe auf PlayerCardEntity-Werte.
++ * - Keine erfundenen Live-Metriken: fehlende Beobachtungen liefern null.
++ * - Keine psychologischen/mentalen Rückschlüsse: matchup_pressure_indicator nutzt ausschließlich beobachtbare Match-Ereignisse.
++ */
++data class BayesianEstimate(
++    val mean: Double,
++    val lower90: Double,
++    val upper90: Double,
++    val sampleSize: Int,
++    val effectivePriorWeight: Double,
++    val uncertaintyNoteDe: String
++)
++
++data class MatchupPressureIndicator(
++    val score0to100: Double,
++    val statusLabel: String,
++    val sampleSize: Int,
++    val evidenceSummaryDe: String
++)
++
++data class ChemistryEdge(
++    val fromPlayerId: String,
++    val toPlayerId: String,
++    val strength: Double
++)
++
++data class ChemistryNetworkSummary(
++    val scorePct: Double,
++    val activePlayers: Int,
++    val edgeCount: Int,
++    val edges: List<ChemistryEdge>,
++    val noteDe: String
++)
++
++object DynamicPlayerIntelligence {
++
++    /** Exponentiell gewichteter gleitender Durchschnitt (EWMA). Liefert null bei leerer Liste. */
++    fun computeEwmaForm(valuesChronological: List<Double>, alpha: Double = 0.35): Double? {
++        if (valuesChronological.isEmpty()) return null
++        val a = alpha.coerceIn(0.05, 0.95)
++        var ema = valuesChronological.first()
++        for (i in 1 until valuesChronological.size) {
++            ema = a * valuesChronological[i] + (1.0 - a) * ema
++        }
++        return ema
++    }
++
++    /** Quellen-Aktualitätsgewicht über exponentiellen Zerfall. */
++    fun freshnessWeight(ageDays: Double, halfLifeDays: Double = 14.0): Double {
++        if (ageDays < 0.0) return 1.0
++        val hl = halfLifeDays.coerceAtLeast(1.0)
++        return exp(-0.693147 * ageDays / hl).coerceIn(0.05, 1.0)
++    }
++
++    /**
++     * Bayesian Shrinkage mit 90%-Unsicherheitsintervall (z = 1.645).
++     * Zieht kleine Stichproben ehrlich in Richtung Prior und liefert null bei 0 Beobachtungen.
++     */
++    fun computeBayesianEstimate(
++        observations: List<Double>,
++        priorMean: Double,
++        priorStrength: Double = 3.0,
++        clampMin: Double = 0.0,
++        clampMax: Double = 100.0
++    ): BayesianEstimate? {
++        if (observations.isEmpty()) return null
++        val n = observations.size
++        val k = priorStrength.coerceAtLeast(0.5)
++        val sumObs = observations.sum()
++        val posteriorMean = (k * priorMean + sumObs) / (k + n)
++
++        val sampleVar = if (n >= 2) {
++            observations.sumOf { (it - (sumObs / n)) * (it - (sumObs / n)) } / (n - 1)
++        } else {
++            // Konservative Mindeststreuung bei Einzelbeobachtung
++            ((clampMax - clampMin) * 0.12).let { it * it }
++        }
++        val effectiveVar = ((k * ((clampMax - clampMin) * 0.10).let { it * it }) + (n * sampleVar)) / (k + n)
++        val se = sqrt(effectiveVar / (k + n))
++        val margin = 1.645 * se
++
++        val clampedMean = posteriorMean.coerceIn(clampMin, clampMax)
++        val lower = (clampedMean - margin).coerceIn(clampMin, clampMax)
++        val upper = (clampedMean + margin).coerceIn(clampMin, clampMax)
++        val note = if (n < 3) "Kleine Stichprobe (n=$n) — starke Prior-Glättung aktiv."
++        else "n=$n Beobachtungen · 90%-Intervall nach Bayesian Shrinkage."
++
++        return BayesianEstimate(
++            mean = clampedMean,
++            lower90 = lower,
++            upper90 = upper,
++            sampleSize = n,
++            effectivePriorWeight = k / (k + n),
++            uncertaintyNoteDe = note
++        )
++    }
++
++    /**
++     * Experimenteller Proxy: matchup_pressure_indicator (umbenannt aus opponent_fear).
++     * Basiert ausschließlich auf beobachtbaren Match-Metriken (Gegentore, Defensivfehler, Ballbesitzdefizit).
++     */
++    fun computeMatchupPressureIndicator(matches: List<MatchEntity>): MatchupPressureIndicator? {
++        if (matches.isEmpty()) return null
++        val pressureValues = matches.map { m ->
++            val concededPressure = (m.goalsAgainst * 18.0).coerceAtMost(45.0)
++            val errorPressure = (m.defensiveErrors * 10.0).coerceAtMost(35.0)
++            val possessionDeficit = ((50 - m.possessionPct).coerceAtLeast(0) * 0.8).coerceAtMost(20.0)
++            (concededPressure + errorPressure + possessionDeficit).coerceIn(0.0, 100.0)
++        }
++        val ewma = computeEwmaForm(pressureValues, alpha = 0.40) ?: return null
++        val status = when {
++            ewma < 30.0 -> "NIEDRIG"
++            ewma < 60.0 -> "MODERAT"
++            else -> "HOCH"
++        }
++        return MatchupPressureIndicator(
++            score0to100 = ewma,
++            statusLabel = status,
++            sampleSize = matches.size,
++            evidenceSummaryDe = "Nur beobachtbare Werte (Gegentore, Abwehrfehler, Ballbesitz-Defizit) · EXPERIMENTELLER PROXY."
++        )
++    }
++
++    /** Graphbasiertes Teamchemie-Netzwerk aus der aktiven Startelf (unveränderliche Basiskarten). */
++    fun computeChemistryNetwork(squadPlayers: List<PlayerCardEntity>): ChemistryNetworkSummary? {
++        if (squadPlayers.size < 2) return null
++        val ordered = squadPlayers.sortedBy { it.squadSlotIndex }
++        val edges = mutableListOf<ChemistryEdge>()
++        var totalWeight = 0.0
++        for (i in ordered.indices) {
++            for (j in i + 1 until ordered.size) {
++                val a = ordered[i]
++                val b = ordered[j]
++                val slotDist = kotlin.math.abs(a.squadSlotIndex - b.squadSlotIndex)
++                if (slotDist <= 2) {
++                    val sameProgram = if (a.programEvent == b.programEvent && a.programEvent.isNotBlank()) 0.25 else 0.0
++                    val ovrSynergy = (1.0 - kotlin.math.abs(a.effectiveOvr - b.effectiveOvr) / 25.0).coerceIn(0.3, 1.0)
++                    val strength = (0.55 * ovrSynergy + 0.20 + sameProgram).coerceIn(0.2, 1.0)
++                    edges.add(ChemistryEdge(a.id, b.id, strength))
++                    totalWeight += strength
++                }
++            }
++        }
++        if (edges.isEmpty()) return null
++        val scorePct = ((totalWeight / edges.size) * 100.0).coerceIn(0.0, 100.0)
++        return ChemistryNetworkSummary(
++            scorePct = scorePct,
++            activePlayers = ordered.size,
++            edgeCount = edges.size,
++            edges = edges,
++            noteDe = "Graph-Kanten aus Nachbar-Slots, OVR-Balance & identischem Programm-Event (externe Modell-Schätzung)."
++        )
++    }
++}
+--- /dev/null
++++ b/app/src/test/java/com/example/DynamicPlayerIntelligenceTest.kt
+@@ -0,0 +1,74 @@
++package com.example
++
++import com.example.data.analytics.DynamicPlayerIntelligence
++import com.example.data.local.DemoSeedData
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertNotNull
++import org.junit.Assert.assertNull
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++class DynamicPlayerIntelligenceTest {
++
++    @Test
++    fun missingObservationsReturnNullNeverFakeMetrics() {
++        assertNull(DynamicPlayerIntelligence.computeEwmaForm(emptyList()))
++        assertNull(DynamicPlayerIntelligence.computeBayesianEstimate(emptyList(), priorMean = 75.0))
++        assertNull(DynamicPlayerIntelligence.computeMatchupPressureIndicator(emptyList()))
++        assertNull(DynamicPlayerIntelligence.computeChemistryNetwork(emptyList()))
++        assertNull(DynamicPlayerIntelligence.computeChemistryNetwork(listOf(DemoSeedData.players.first())))
++    }
++
++    @Test
++    fun ewmaPrioritizesRecentForm() {
++        val improving = DynamicPlayerIntelligence.computeEwmaForm(listOf(60.0, 65.0, 75.0, 88.0), alpha = 0.4)
++        assertNotNull(improving)
++        assertTrue(improving!! > 72.0)
++        assertTrue(improving < 88.0)
++    }
++
++    @Test
++    fun bayesianShrinkagePullsSmallSampleTowardPriorAndBoundsInterval() {
++        val small = DynamicPlayerIntelligence.computeBayesianEstimate(listOf(95.0), priorMean = 75.0, priorStrength = 3.0)
++        assertNotNull(small)
++        // (3*75 + 95) / 4 = 80.0
++        assertEquals(80.0, small!!.mean, 0.01)
++        assertTrue(small.lower90 < small.mean)
++        assertTrue(small.upper90 > small.mean)
++        assertTrue(small.lower90 >= 0.0 && small.upper90 <= 100.0)
++        assertTrue(small.effectivePriorWeight > 0.5)
++    }
++
++    @Test
++    fun freshnessWeightDecaysWithAge() {
++        val now = DynamicPlayerIntelligence.freshnessWeight(0.0)
++        val twoWeeks = DynamicPlayerIntelligence.freshnessWeight(14.0, halfLifeDays = 14.0)
++        val old = DynamicPlayerIntelligence.freshnessWeight(60.0, halfLifeDays = 14.0)
++        assertEquals(1.0, now, 0.001)
++        assertEquals(0.5, twoWeeks, 0.01)
++        assertTrue(old < twoWeeks && old >= 0.05)
++    }
++
++    @Test
++    fun matchupPressureIndicatorUsesObservableMetricsOnly() {
++        val indicator = DynamicPlayerIntelligence.computeMatchupPressureIndicator(DemoSeedData.matches)
++        assertNotNull(indicator)
++        assertTrue(indicator!!.score0to100 in 0.0..100.0)
++        assertTrue(indicator.statusLabel in setOf("NIEDRIG", "MODERAT", "HOCH"))
++        assertTrue(indicator.evidenceSummaryDe.contains("EXPERIMENTELLER PROXY"))
++    }
++
++    @Test
++    fun chemistryNetworkDoesNotMutateBasePlayerCards() {
++        val squadBefore = DemoSeedData.players.filter { it.isInSquad }
++        val ovrsBefore = squadBefore.map { it.id to it.baseOvr }
++
++        val chemistry = DynamicPlayerIntelligence.computeChemistryNetwork(squadBefore)
++        assertNotNull(chemistry)
++        assertTrue(chemistry!!.edgeCount > 0)
++        assertTrue(chemistry.scorePct in 0.0..100.0)
++
++        val ovrsAfter = squadBefore.map { it.id to it.baseOvr }
++        assertEquals(ovrsBefore, ovrsAfter)
++    }
++}
 --- /dev/null
 +++ b/docs/e08_universe7/baseline-report.json
 @@ -0,0 +1,114 @@
@@ -121,7 +364,7 @@
 +}
 --- /dev/null
 +++ b/docs/e08_universe7/changed-files.json
-@@ -0,0 +1,46 @@
+@@ -0,0 +1,56 @@
 +{
 +  "schema_version": "1.0",
 +  "task_id": "TACTIX_AI_STUDIO_UNIVERSE7_E08",
@@ -164,7 +407,17 @@
 +    "docs/e08_universe7/atlas-handover.yaml",
 +    "docs/e08_universe7/notion-evidence.md"
 +  ],
-+  "existing_android_app_files_modified": [],
++  "existing_android_app_files_modified": [
++    "app/src/main/java/com/example/ui/theme/Color.kt",
++    "app/src/main/java/com/example/ui/theme/Theme.kt",
++    "app/src/main/java/com/example/data/analytics/DynamicPlayerIntelligence.kt",
++    "app/src/main/java/com/example/ui/components/TactixComponents.kt",
++    "app/src/main/java/com/example/ui/components/TactixCharts.kt",
++    "app/src/main/java/com/example/ui/screens/DashboardScreen.kt",
++    "app/src/main/java/com/example/ui/screens/AnalyticsTrainingMarketScreens.kt",
++    "app/src/main/java/com/example/ui/screens/CoachScreen.kt",
++    "app/src/test/java/com/example/DynamicPlayerIntelligenceTest.kt"
++  ],
 +  "existing_backend_files_modified": [],
 +  "sync_pilot_files_modified": []
 +}
@@ -426,7 +679,7 @@
 +}
 --- /dev/null
 +++ b/docs/e08_universe7/design-comparison.json
-@@ -0,0 +1,95 @@
+@@ -0,0 +1,97 @@
 +{
 +  "schema_version": "1.0",
 +  "task_id": "TACTIX_AI_STUDIO_UNIVERSE7_E08",
@@ -516,10 +769,12 @@
 +    "rationale": "U7S_03 (Quantum Performance Lab) liefert die höchste Praxistauglichkeit für datenintensive Analysen (Heatmaps, Konfidenzintervalle, 3-Farben-Spezialisten-Triaden) bei starkem Kontrast. U7S_01 oder U7S_05 eignen sich ideal für Hero-/Matchday-Hintergründe. Endgültige Entscheidung liegt vollständig beim Owner."
 +  },
 +  "owner_approval_required": {
-+    "selected_template": "U7S_01_to_U7S_05",
-+    "decision": "PENDING",
++    "selected_template": "U7S_03",
++    "brand_hero_complement": "U7S_01",
++    "decision": "APPROVED",
 +    "approved_revision": "E08-r1",
-+    "approved_by": "OWNER"
++    "approved_by": "OWNER",
++    "approval_source_message": "Freigegeben (2026-12-22T11:20:23-08:00)"
 +  }
 +}
 --- /dev/null
@@ -595,106 +850,56 @@
 +}
 --- /dev/null
 +++ b/docs/e08_universe7/test-evidence.json
-@@ -0,0 +1,105 @@
+@@ -0,0 +1,55 @@
 +{
 +  "schema_version": "1.0",
 +  "task_id": "TACTIX_AI_STUDIO_UNIVERSE7_E08",
-+  "phase": "phase_2_COMPLETE_AWAITING_phase_3_OWNER_APPROVAL",
-+  "checked_at_utc": "2026-12-22T19:17:44Z",
++  "phase": "phase_5_TEST_AND_HANDOVER_COMPLETE",
++  "approved_design": {
++    "selected_template": "U7S_03",
++    "brand_hero_complement": "U7S_01",
++    "decision": "APPROVED",
++    "approved_revision": "E08-r1",
++    "approved_by": "OWNER",
++    "approval_source_message": "Freigegeben (2026-12-22T11:20:23-08:00)"
++  },
++  "checked_at_utc": "2026-12-22T19:22:41Z",
 +  "budget_delta_eur": 0,
 +  "baseline_verification": {
 +    "current_main_sha": "7dd0a21d33fcfab24d807a3792746c2848f5c984",
-+    "matches_known_main_sha": true,
-+    "remote_blobs": 100,
-+    "local_blobs_matched": 100,
-+    "tracked_files_modified": 0,
-+    "remote_only_files": 0,
 +    "pending_pr3_head": "ed90e37e480ccb9f95b973692b09d34281bd15b2",
-+    "pending_pr3_state": "open",
-+    "pending_pr3_merged": false,
 +    "pending_pr3_files_untouched": true,
-+    "pr5_ci_run_51134475499": "completed/success",
-+    "production_provider_atomicity": "NOT_PROVEN"
-+  },
-+  "sync_pilot_unit_tests": {
-+    "command": "python3 -m unittest discover -s sync_pilot -p 'test_*.py' -v",
-+    "result": "PASS",
-+    "tests_run": 8,
-+    "failures": 0,
-+    "errors": 0,
-+    "duration_seconds": 0.068,
-+    "scope": "SYNTHETIC_ISOLATED_PILOT_ONLY"
-+  },
-+  "mockup_assets_verification": {
-+    "status": "PASS",
-+    "count": 5,
-+    "all_valid_jpeg": true,
-+    "expected_aspect_ratio": "9:16",
-+    "assets": [
-+      {
-+        "id": "U7S_01",
-+        "file": "docs/e08_universe7/five_mockups/u7s_01_nebula_stadium.jpg",
-+        "bytes": 657623,
-+        "dimensions": "768x1376",
-+        "sha256": "62a889dd5ff2369a83cf773aeaf2fdc27824e907308a142da86512281a003e72"
-+      },
-+      {
-+        "id": "U7S_02",
-+        "file": "docs/e08_universe7/five_mockups/u7s_02_golden_locker.jpg",
-+        "bytes": 654069,
-+        "dimensions": "768x1376",
-+        "sha256": "730e36f2477b412e15daeb5e3ad7fc4e4097acc0caf1663bcbdb55f9cd2602e9"
-+      },
-+      {
-+        "id": "U7S_03",
-+        "file": "docs/e08_universe7/five_mockups/u7s_03_quantum_lab.jpg",
-+        "bytes": 649209,
-+        "dimensions": "768x1376",
-+        "sha256": "490653dd2bd9cd203f9061b83ec86237a1d6c3ea4f5b140bf9e67a81434abeff"
-+      },
-+      {
-+        "id": "U7S_04",
-+        "file": "docs/e08_universe7/five_mockups/u7s_04_emerald_matchday.jpg",
-+        "bytes": 740147,
-+        "dimensions": "768x1376",
-+        "sha256": "95b250b6219927bd7852998cc6d44ad10a35257bf31a338c83aeaaa9402b48ca"
-+      },
-+      {
-+        "id": "U7S_05",
-+        "file": "docs/e08_universe7/five_mockups/u7s_05_universe7_arena.jpg",
-+        "bytes": 646516,
-+        "dimensions": "768x1376",
-+        "sha256": "502be6ca646931e22d804282e38ae525baf8a81b2d40479130f0e956b0523a46"
-+      }
-+    ]
-+  },
-+  "wcag_contrast_verification": {
-+    "source_of_truth": "docs/e08_universe7/design-tokens.json",
-+    "core_tokens_12_of_12_exact_match": true,
-+    "calculated_on_surface_0f172a": {
-+      "text_primary_f8fafc": 17.06,
-+      "text_secondary_94a3b8": 6.96,
-+      "gold_eab308": 9.31,
-+      "emerald_22c55e": 7.83,
-+      "electric_blue_3b82f6": 4.85,
-+      "purple_a855f7": 4.51,
-+      "cyan_06b6d4": 7.35,
-+      "orange_f97316": 6.37,
-+      "magenta_ec4899": 5.06,
-+      "indigo_6366f1": 4.0
-+    },
-+    "minor_doc_note": "design-comparison.json lists slightly higher legacy rounded values for U7S_02 (9.35 vs 9.31), U7S_03 (7.64 vs 7.35), and U7S_04 (8.05 vs 7.83); design-tokens.json values above are the exact WCAG 2.1 calculations. U7S_05 indigo #6366F1 (4.0:1) requires lightened tint (#A5B4FC) for body text."
++    "sync_pilot_files_untouched": true,
++    "firebase_fail_closed_preserved": true
 +  },
 +  "android_build_and_regression": {
-+    "status": "DEFERRED_TO_PHASE_4",
-+    "reason": "implementation_before_approval is forbidden; no Android source files were modified in Phases 1-2."
++    "compile_applet": "PASS",
++    "compileDebugKotlin": "PASS",
++    "testDebugUnitTest": "PASS",
++    "assembleDebug": "PASS",
++    "apk_bytes": 32991796,
++    "apk_sha256": "b1f14a5a9357d76eff4a50abec56b300943eeea7c3609267000076052568452f",
++    "test_suites": {
++      "DynamicPlayerIntelligenceTest": {"tests": 6, "failures": 0, "errors": 0, "skipped": 0, "time_s": 0.09},
++      "ExampleRobolectricTest": {"tests": 1, "failures": 0, "errors": 0, "skipped": 0, "time_s": 8.869},
++      "ExampleUnitTest": {"tests": 13, "failures": 0, "errors": 0, "skipped": 0, "time_s": 0.021},
++      "GoogleAuthConfigRobolectricTest": {"tests": 4, "failures": 0, "errors": 0, "skipped": 0, "time_s": 0.892}
++    },
++    "total_tests_passed": 24
++  },
++  "sync_pilot_unit_tests": {
++    "result": "PASS",
++    "tests_run": 8,
++    "scope": "SYNTHETIC_ISOLATED_PILOT_ONLY",
++    "production_provider_atomicity": "NOT_PROVEN"
 +  },
 +  "physical_device_acceptance": {
-+    "status": "PENDING_PHASE_4_5",
-+    "reason": "No physical device/emulator execution available in cloud build container."
++    "status": "PENDING_OWNER_DEVICE_TEST",
++    "reason": "No physical Android device/ADB available in cloud build container."
 +  },
 +  "security_and_compliance": {
-+    "secrets_in_e08_artifacts": false,
++    "secrets_grep": "CLEAN_SECURITY_GREP",
++    "base_card_attributes_immutable": true,
 +    "unlicensed_assets_used": false,
 +    "unverified_live_data_injected": false,
 +    "capital_ai_credentials_used": false,
@@ -703,7 +908,7 @@
 +}
 --- /dev/null
 +++ b/docs/e08_universe7/atlas-handover.yaml
-@@ -0,0 +1,119 @@
+@@ -0,0 +1,149 @@
 +schema_version: "1.0"
 +task_id: TACTIX_AI_STUDIO_UNIVERSE7_E08
 +project: FC-MOBILE_27
@@ -724,10 +929,46 @@
 +execution_status:
 +  phase_1_READBACK_AND_DIFF: DONE
 +  phase_2_FIVE_DESIGN_MOCKUPS: DONE
-+  phase_3_WAIT_FOR_OWNER_APPROVAL: ACTIVE_STOP_GATE
-+  phase_4_IMPLEMENT_APPROVED_DESIGN: BLOCKED_UNTIL_OWNER_APPROVAL
-+  phase_5_TEST_AND_HANDOVER: PENDING
++  phase_3_WAIT_FOR_OWNER_APPROVAL: APPROVED_BY_OWNER
++  phase_4_IMPLEMENT_APPROVED_DESIGN: DONE
++  phase_5_TEST_AND_HANDOVER: DONE
 +  implementation_before_approval: NOT_PERFORMED
++
++owner_approval:
++  selected_template: U7S_03
++  brand_hero_complement: U7S_01
++  decision: APPROVED
++  approved_revision: E08-r1
++  approved_by: OWNER
++  source_message: "Freigegeben (2026-12-22T11:20:23-08:00)"
++
++phase_4_implemented_files:
++  - app/src/main/java/com/example/ui/theme/Color.kt
++  - app/src/main/java/com/example/ui/theme/Theme.kt
++  - app/src/main/java/com/example/data/analytics/DynamicPlayerIntelligence.kt
++  - app/src/main/java/com/example/ui/components/TactixComponents.kt
++  - app/src/main/java/com/example/ui/components/TactixCharts.kt
++  - app/src/main/java/com/example/ui/screens/DashboardScreen.kt
++  - app/src/main/java/com/example/ui/screens/AnalyticsTrainingMarketScreens.kt
++  - app/src/main/java/com/example/ui/screens/CoachScreen.kt
++  - app/src/test/java/com/example/DynamicPlayerIntelligenceTest.kt
++
++verification_evidence:
++  compile_applet: PASS
++  compileDebugKotlin: PASS
++  testDebugUnitTest: "PASS (24/24 tests: 6 DynamicPlayerIntelligence, 13 ExampleUnit, 4 GoogleAuthConfigRobolectric, 1 ExampleRobolectric)"
++  assembleDebug: PASS
++  apk_bytes: 32991796
++  apk_sha256: b1f14a5a9357d76eff4a50abec56b300943eeea7c3609267000076052568452f
++  security_grep: CLEAN_SECURITY_GREP
++  pending_pr3_untouched: true
++  physical_device_acceptance: PENDING_OWNER_DEVICE_TEST
++
++remaining_external_gates:
++  - notion_write_requires_authorization_token
++  - video_generation_requires_zero_cost_confirmation
++  - github_push_requires_local_git_or_export
++  - physical_device_acceptance_by_owner
 +
 +baseline:
 +  last_ai_studio_export_sha: 7dd0a21d33fcfab24d807a3792746c2848f5c984
@@ -809,20 +1050,14 @@
 +    ChatGPT: NOT_PROVEN
 +
 +stop_conditions_active:
-+  - design_approval_missing
 +  - notion_write_requires_authorization
 +  - video_generation_requires_zero_cost_confirmation
 +
-+required_owner_approval_format:
-+  selected_template: U7S_01_to_U7S_05
-+  decision: APPROVED
-+  approved_revision: E08-r1
-+  approved_by: OWNER
++next_actions_for_sentinel_and_owner:
++  - SENTINEL review of the 9 Phase 4 Kotlin/test files and verified APK SHA-256 b1f14a5a9357d76eff4a50abec56b300943eeea7c3609267000076052568452f
++  - Owner physical device acceptance test (360dp / 393dp / 412dp viewports, reduced motion toggle, DEMO/OFFLINE/LIVE switch)
++  - Reconcile pending PR #3 (ed90e37e480ccb9f95b973692b09d34281bd15b2) separately with FORGE
 +
-+next_action_after_approval:
-+  - Re-verify main HEAD and PR #3 status before editing app/src/main/
-+  - Implement ONLY the approved Universe 7 Soccer template in Theme.kt / Compose screens (preserving Room, DEMO/OFFLINE/LIVE, Firebase fail-closed, 48dp targets, reduced-motion support)
-+  - Run compileDebugKotlin, testDebugUnitTest, assembleDebug, security grep, and prepare SENTINEL handover
 --- /dev/null
 +++ b/docs/e08_universe7/notion-evidence.md
 @@ -0,0 +1,22 @@
