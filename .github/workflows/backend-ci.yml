@@ -48,3 +48,27 @@ jobs:
           unzip -q /tmp/gradle.zip -d /tmp
           keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 30 -dname "CN=CI Debug" 
           /tmp/gradle-9.3.1/bin/gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
+      - name: Verify merged Android backup policy
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import xml.etree.ElementTree as ET
+          ns = '{http://schemas.android.com/apk/res/android}'
+          manifests = list(pathlib.Path('app/build/intermediates/merged_manifests').rglob('AndroidManifest.xml'))
+          assert manifests, 'Merged manifest missing'
+          for manifest in manifests:
+              app = ET.parse(manifest).getroot().find('application')
+              assert app is not None and app.get(ns+'allowBackup') == 'false', str(manifest)
+              assert app.get(ns+'fullBackupContent') == '@xml/backup_rules'
+              assert app.get(ns+'dataExtractionRules') == '@xml/data_extraction_rules'
+          domains = {'root','file','database','sharedpref','external','device_root','device_file','device_database','device_sharedpref'}
+          def verify(node):
+              assert {e.get('domain') for e in node.findall('exclude') if e.get('path') == '.'} == domains
+              assert not node.findall('include')
+          verify(ET.parse('app/src/main/res/xml/backup_rules.xml').getroot())
+          root = ET.parse('app/src/main/res/xml/data_extraction_rules.xml').getroot()
+          verify(root.find('cloud-backup'))
+          verify(root.find('device-transfer'))
+          print('Merged manifest and backup exclusions PASS')
+          PY
+          sha256sum app/build/outputs/apk/debug/*.apk

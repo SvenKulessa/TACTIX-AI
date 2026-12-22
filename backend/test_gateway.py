@@ -57,3 +57,24 @@ def test_forged_signature():
             assert client.get("/v1/notion/pages", headers={"Authorization":"Bearer "+token}).status_code == 401
     finally:
         firebase_admin.delete_app(app)
+
+
+def test_emulator_configuration_denied(monkeypatch):
+    monkeypatch.setenv("FIREBASE_AUTH_EMULATOR_HOST", "localhost:9099")
+    monkeypatch.setenv("TACTIX_ALLOWED_UIDS", "owner")
+    with patch("backend.tactix_integrations_router.auth.verify_id_token") as verify:
+        assert client.get("/v1/notion/pages", headers={"Authorization":"Bearer test"}).status_code == 503
+        verify.assert_not_called()
+
+
+def test_empty_emulator_configuration_denied(monkeypatch):
+    monkeypatch.setenv("FIREBASE_AUTH_EMULATOR_HOST", "")
+    with patch("backend.tactix_integrations_router.auth.verify_id_token") as verify:
+        assert client.get("/v1/notion/pages", headers={"Authorization":"Bearer test"}).status_code == 503
+        verify.assert_not_called()
+
+
+def test_empty_allowlist_denies_access(monkeypatch):
+    monkeypatch.delenv("TACTIX_ALLOWED_UIDS", raising=False)
+    with patch("backend.tactix_integrations_router.firebase_app"), patch("backend.tactix_integrations_router.auth.verify_id_token", return_value={"uid":"owner","tactix_access":True}):
+        assert client.get("/v1/notion/pages", headers={"Authorization":"Bearer test"}).status_code == 403

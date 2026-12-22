@@ -19,6 +19,8 @@ def require_bearer_token(authorization: str | None = Header(default=None)) -> st
     token = authorization[7:].strip()
     if not token or len(token) > 16384:
         raise HTTPException(401, "Invalid token")
+    if "FIREBASE_AUTH_EMULATOR_HOST" in os.environ:
+        raise HTTPException(503, "Authentication unavailable")
     try:
         claims = auth.verify_id_token(token, app=firebase_app(), check_revoked=True)
     except (auth.InvalidIdTokenError, auth.ExpiredIdTokenError, auth.RevokedIdTokenError, auth.UserDisabledError):
