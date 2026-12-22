@@ -47,6 +47,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
+import com.example.data.firebase.currentFirebaseUserOrNull
+import com.example.data.firebase.isGoogleSignInConfigured
 import com.example.data.firebase.onGoogleSignInClicked
 import com.example.data.firebase.signOutGoogle
 import com.example.data.local.DemoSeedData
@@ -249,6 +251,7 @@ fun SettingsPrivacyScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
+    val googleSignInConfigured = remember(context) { isGoogleSignInConfigured(context) }
     var isSigningIn by remember { mutableStateOf(false) }
     var authError by remember { mutableStateOf<String?>(null) }
 
@@ -293,6 +296,14 @@ fun SettingsPrivacyScreen(
                         )
 
                         if (currentUserEmail == null) {
+                            if (!googleSignInConfigured) {
+                                Text(
+                                    "Google Sign-In deaktiviert: Firebase-/OAuth-Konfiguration fehlt (Fail-Closed).",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TactixWarning,
+                                    modifier = Modifier.testTag("google_sign_in_disabled_notice")
+                                )
+                            }
                             Button(
                                 onClick = {
                                     authError = null
@@ -302,7 +313,7 @@ fun SettingsPrivacyScreen(
                                         credentialManager = credentialManager,
                                         onAuthSuccess = {
                                             isSigningIn = false
-                                            val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+                                            val user = currentFirebaseUserOrNull(context)
                                             onAuthChanged(user?.uid)
                                         },
                                         onAuthError = { msg ->
@@ -313,7 +324,7 @@ fun SettingsPrivacyScreen(
                                         onAuthCancelled = { isSigningIn = false }
                                     )
                                 },
-                                enabled = !isSigningIn,
+                                enabled = !isSigningIn && googleSignInConfigured,
                                 colors = ButtonDefaults.buttonColors(containerColor = TactixPrimary, contentColor = TactixOnPrimary),
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth().height(48.dp).testTag("google_sign_in_button")

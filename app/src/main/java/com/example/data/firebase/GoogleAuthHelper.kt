@@ -15,6 +15,7 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.CancellationException
@@ -24,18 +25,43 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
+private const val GOOGLE_WEB_CLIENT_ID_RES = "default_web_client_id"
+
 tailrec fun Context?.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null
 }
 
-// Google Services generates this resource only when a real configuration is present.
-private fun configuredGoogleClientId(context: Context): String? {
-    val id = context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
-    if (id == 0 || FirebaseApp.getApps(context).none { it.name == FirebaseApp.DEFAULT_APP_NAME }) return null
-    return context.getString(id).trim().takeIf { it.isNotEmpty() }
+fun hasDefaultFirebaseApp(context: Context): Boolean = runCatching {
+    FirebaseApp.getApps(context).any { it.name == FirebaseApp.DEFAULT_APP_NAME }
+}.getOrDefault(false)
+
+fun currentFirebaseUserOrNull(context: Context): FirebaseUser? {
+    if (!hasDefaultFirebaseApp(context)) return null
+    return runCatching { Firebase.auth.currentUser }.getOrNull()
 }
+
+internal fun resolveGoogleClientId(
+    resId: Int,
+    hasDefaultApp: Boolean,
+    readString: () -> String?
+): String? {
+    if (resId == 0 || !hasDefaultApp) return null
+    return runCatching { readString()?.trim()?.takeIf { it.isNotEmpty() } }.getOrNull()
+}
+
+// Google Services generates this resource only when a real configuration is present.
+internal fun configuredGoogleClientId(context: Context): String? {
+    val id = context.resources.getIdentifier(GOOGLE_WEB_CLIENT_ID_RES, "string", context.packageName)
+    return resolveGoogleClientId(
+        resId = id,
+        hasDefaultApp = hasDefaultFirebaseApp(context),
+        readString = { context.getString(id) }
+    )
+}
+
+fun isGoogleSignInConfigured(context: Context): Boolean = configuredGoogleClientId(context) != null
 
 fun attemptAutoSignIn(
     context: Context,
@@ -130,7 +156,8 @@ fun signOutGoogle(
             } catch (e: Exception) {
                 Log.w("Auth", "Failed to clear credential state: ${e.message}")
             } finally {
-                Firebase.auth.signOut()
+                runCatching { Firebase.auth.signOut() }
+                    .onFailure { Log.w("Auth", "Skipping Firebase signOut: ${it.javaClass.simpleName}") }
                 onSignOutComplete()
             }
         }

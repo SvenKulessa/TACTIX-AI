@@ -44,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,6 +55,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.data.firebase.configureAppCheck
+import com.example.data.firebase.currentFirebaseUserOrNull
+import com.example.data.firebase.hasDefaultFirebaseApp
 import com.example.ui.TactixViewModel
 import com.example.ui.screens.AnalyticsHubScreen
 import com.example.ui.screens.CoachScreen
@@ -140,8 +143,15 @@ private fun TactixAppRoot(viewModel: TactixViewModel = viewModel()) {
     val cloudSyncState by viewModel.cloudSyncState.collectAsStateWithLifecycle()
     val statusBanner by viewModel.statusBanner.collectAsStateWithLifecycle()
 
-    var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
-    DisposableEffect(Unit) {
+    val context = LocalContext.current
+    val firebaseReady = remember(context) { hasDefaultFirebaseApp(context) }
+    var currentUser by remember { mutableStateOf(currentFirebaseUserOrNull(context)) }
+    DisposableEffect(firebaseReady) {
+        if (!firebaseReady) {
+            currentUser = null
+            viewModel.bindCloudUser(null)
+            return@DisposableEffect onDispose {}
+        }
         val listener = FirebaseAuth.AuthStateListener { auth ->
             currentUser = auth.currentUser
             viewModel.bindCloudUser(auth.currentUser?.uid)
@@ -385,7 +395,7 @@ private fun TactixAppRoot(viewModel: TactixViewModel = viewModel()) {
                             onUpdateConsents = viewModel::updateConsentSettings,
                             onResetDemo = viewModel::resetLocalDemoData,
                             onAuthChanged = { uid ->
-                                currentUser = Firebase.auth.currentUser
+                                currentUser = currentFirebaseUserOrNull(context)
                                 viewModel.bindCloudUser(uid)
                             },
                             onSyncSquadCloud = viewModel::syncCurrentSquadToCloud,

@@ -122,6 +122,45 @@ class ExampleUnitTest {
         assertTrue(firstJson.contains("\"automatic_chat_transport\": \"NOT_PROVEN\""))
         assertTrue(firstJson.contains("\"phase\": \"E03\""))
     }
+
+    @Test
+    fun e04ResolveGoogleClientIdFailsClosedWhenConfigMissing() {
+        val missingRes = com.example.data.firebase.resolveGoogleClientId(
+            resId = 0,
+            hasDefaultApp = true,
+            readString = { "should-not-be-read" }
+        )
+        assertEquals(null, missingRes)
+
+        val missingApp = com.example.data.firebase.resolveGoogleClientId(
+            resId = 42,
+            hasDefaultApp = false,
+            readString = { "should-not-be-read" }
+        )
+        assertEquals(null, missingApp)
+
+        val blankValue = com.example.data.firebase.resolveGoogleClientId(
+            resId = 42,
+            hasDefaultApp = true,
+            readString = { "   " }
+        )
+        assertEquals(null, blankValue)
+
+        val throwingLookup = com.example.data.firebase.resolveGoogleClientId(
+            resId = 42,
+            hasDefaultApp = true,
+            readString = { throw IllegalStateException("missing resource") }
+        )
+        assertEquals(null, throwingLookup)
+    }
+
+    @Test
+    fun e04ResolveGoogleClientIdPreservesValidProductiveValue() {
+        val resolved = com.example.data.firebase.resolveGoogleClientId(
+            resId = 42,
+            hasDefaultApp = true,
+            readString = { "  test-configured-value  " }
+        )
+        assertEquals("test-configured-value", resolved)
+    }
 }
-
-
