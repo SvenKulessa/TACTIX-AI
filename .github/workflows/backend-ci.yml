@@ -31,7 +31,15 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
           java -version
-          sdkmanager "platforms;android-37"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_HOME="$SDK_ROOT"
+          export ANDROID_SDK_ROOT="$SDK_ROOT"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print 2>/dev/null | sort -V | tail -1)"
+          if [ ! -x "$SDKMANAGER" ]; then
+            echo "Android command-line tools unavailable on runner"
+            exit 1
+          fi
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-37"
           curl -fsSL https://services.gradle.org/distributions/gradle-9.3.1-bin.zip -o /tmp/gradle.zip
           curl -fsSL https://services.gradle.org/distributions/gradle-9.3.1-bin.zip.sha256 -o /tmp/gradle.sha256
           echo "$(cat /tmp/gradle.sha256)  /tmp/gradle.zip" | sha256sum -c -
