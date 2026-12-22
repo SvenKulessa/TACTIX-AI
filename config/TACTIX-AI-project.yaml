@@ -1,0 +1,24 @@
+schema_version: '3.0'
+project:
+  id: FC-MOBILE_27
+  name: TACTIX AI
+  phase: E03
+  orchestrator: ATLAS
+  language: de-DE
+  additional_budget_eur: 0
+infrastructure:
+  github: {repository: SvenKulessa/TACTIX-AI, source_of_truth: true, verification: verified_public_read_http_200, pr_status: blocked_no_local_git}
+  render: {service_id: srv-dcl4fqk0916s73comia0, url: 'https://fc-mobile-27.onrender.com', connection: owner_reported, verification: unreachable_timeout_20s}
+  supabase: {connection: owner_reported, project_ref: null, preferred_for: structured_analytics_sql, isolation_required: true, rls_required: true, status: NOT_PROVEN}
+  firebase: {project_id: aifinancial-500208, preferred_for: ai_logic_app_check_auth, verification: configured_in_app}
+  google_drive: {folder_id: 1k6JbImsYcgnYzBwjhtdNlETbgbSk258b, purpose: private_resources, privacy: verified_private_302, status: PENDING}
+  notion: {purpose: knowledge_and_concepts, root_page_id: null, status: PENDING}
+  google_ai_studio: {pilot: E01, status: preview_visible}
+governance:
+  capital_ai_isolation: true
+  secrets_server_side: true
+  evidence_first: true
+  mobile_first: true
+  ai_first: true
+  automatic_chat_transport: NOT_PROVEN
+  live_gameplay_coaching: NOT_PROVEN

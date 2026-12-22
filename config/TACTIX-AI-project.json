@@ -1,0 +1,70 @@
+{
+  "schema_version": "3.0",
+  "project": {
+    "id": "FC-MOBILE_27",
+    "name": "TACTIX AI",
+    "phase": "E03",
+    "orchestrator": "ATLAS",
+    "language": "de-DE",
+    "additional_budget_eur": 0
+  },
+  "infrastructure": {
+    "github": {
+      "repository": "SvenKulessa/TACTIX-AI",
+      "previous_repository": "SvenKulessa/FC-MOBILE-27",
+      "source_of_truth": true,
+      "verification": "verified_public_read_http_200",
+      "git_pr_in_container": "blocked_no_local_git"
+    },
+    "render": {
+      "service_id": "srv-dcl4fqk0916s73comia0",
+      "url": "https://fc-mobile-27.onrender.com",
+      "connection": "owner_reported",
+      "verification": "unreachable_timeout_20s",
+      "reference_router": "backend/tactix_integrations_router.py"
+    },
+    "supabase": {
+      "organization": "AIFINANCIAL",
+      "connection": "owner_reported",
+      "project_ref": null,
+      "preferred_for": ["player_cards", "card_versions", "matches", "match_events", "market_observations", "analytics"],
+      "isolation_required": true,
+      "rls_required": true,
+      "verification": "NOT_PROVEN"
+    },
+    "firebase": {
+      "project_id": "aifinancial-500208",
+      "firestore_database_id": "ai-studio-android-tactixai-edba33e6-d5f0-4c98-ac6a-19ac46449fdb",
+      "products": ["ai_logic", "app_check", "firestore", "auth_google_signin"],
+      "preferred_for": ["gemini_ai_logic", "app_check", "google_signin", "lightweight_personal_snapshots"],
+      "verification": "configured_in_app"
+    },
+    "google_drive": {
+      "folder_id": "1k6JbImsYcgnYzBwjhtdNlETbgbSk258b",
+      "purpose": "private_resources_and_evidence",
+      "privacy_check": "verified_private_http_302_login_redirect",
+      "verification": "PENDING"
+    },
+    "notion": {
+      "purpose": "knowledge_and_concepts",
+      "root_page_id": null,
+      "status": "PENDING"
+    },
+    "google_ai_studio": {
+      "pilot": "E01",
+      "status": "preview_visible"
+    }
+  },
+  "governance": {
+    "capital_ai_isolation": true,
+    "secrets_server_side": true,
+    "evidence_first": true,
+    "mobile_first": true,
+    "ai_first": true,
+    "no_dual_write_overlap": true,
+    "automatic_chat_transport": "NOT_PROVEN",
+    "live_gameplay_coaching": "NOT_PROVEN",
+    "ea_account_api": "NOT_PROVEN",
+    "data_modes": ["DEMO", "OFFLINE", "LIVE"]
+  }
+}

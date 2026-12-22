@@ -1,0 +1,65 @@
+{
+  "schema_version": "1.0",
+  "project": "FC-MOBILE_27",
+  "phase": "E03",
+  "coordinator": "ATLAS",
+  "automatic_chat_transport": "NOT_PROVEN",
+  "handoff_mode": "manual_or_authorized_queue",
+  "handoffs": [
+    {
+      "task_id": "E03-H01",
+      "from_agent": "ATLAS",
+      "to_agent": "AEGIS",
+      "reviewer": "SENTINEL",
+      "objective": "Supabase-Projektref (AIFINANCIAL) ermitteln, Isolation zu CAPITAL-AI & RLS verifizieren.",
+      "blockers": ["SUPABASE_PROJECT_REF fehlt", "Keine Supabase-Env im Android-Build-Container"],
+      "acceptance_criteria": "Bestätigter project_ref, RLS auf allen Tabellen aktiv, keine Service-Keys im Repo.",
+      "evidence_ref": "docs/audit_e03.md",
+      "status": "BLOCKED"
+    },
+    {
+      "task_id": "E03-H02",
+      "from_agent": "ATLAS",
+      "to_agent": "NEXUS",
+      "reviewer": "AEGIS",
+      "objective": "Notion root_page_id & Integration-Token nur serverseitig bereitstellen; Lese-/Schreibtest.",
+      "blockers": ["NOTION_TOKEN fehlt", "NOTION_ROOT_PAGE_ID fehlt"],
+      "acceptance_criteria": "GET /v1/notion/pages -> 200 und idempotenter POST /v1/integrations/notion/sync -> 202.",
+      "evidence_ref": "docs/openapi.yaml",
+      "status": "PENDING"
+    },
+    {
+      "task_id": "E03-H03",
+      "from_agent": "ATLAS",
+      "to_agent": "FORGE",
+      "reviewer": "SENTINEL",
+      "objective": "Render Backend (srv-dcl4fqk0916s73comia0) reaktivieren & backend/tactix_integrations_router.py deployen.",
+      "blockers": ["https://fc-mobile-27.onrender.com/health Timeout > 20s", "Kein Backend-Code im GitHub-Repo"],
+      "acceptance_criteria": "/health -> HTTP 200 und /v1/status liefert ehrliche Service-Flags.",
+      "evidence_ref": "backend/tactix_integrations_router.py",
+      "status": "BLOCKED"
+    },
+    {
+      "task_id": "E03-H04",
+      "from_agent": "AEGIS",
+      "to_agent": "NEXUS",
+      "reviewer": "SENTINEL",
+      "objective": "Drive-Ordner 1k6JbImsYcgnYzBwjhtdNlETbgbSk258b über Server-OAuth/Service-Account freigeben.",
+      "blockers": ["Anonymes HEAD -> 302 ServiceLogin (privat bestätigt)", "Server-Credentials fehlen"],
+      "acceptance_criteria": "Auth-Zugriff ausschließlich auf erlaubte Ordner-ID; keine öffentlichen Freigaben.",
+      "evidence_ref": "docs/audit_e03.md",
+      "status": "PENDING"
+    },
+    {
+      "task_id": "E03-H05",
+      "from_agent": "FORGE",
+      "to_agent": "SENTINEL",
+      "reviewer": "AEGIS",
+      "objective": "Git-Branch feat/e03-knowledge-integration und Pull Request in SvenKulessa/TACTIX-AI anlegen.",
+      "blockers": ["Kein .git-Verzeichnis und kein GitHub-Write-Token im AI-Studio-Build-Container"],
+      "acceptance_criteria": "Separater Branch + offener PR gegen main mit E03-Audit-Dokumenten.",
+      "evidence_ref": "docs/work_packages_e03.md",
+      "status": "BLOCKED"
+    }
+  ]
+}

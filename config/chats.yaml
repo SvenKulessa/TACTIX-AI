@@ -1,0 +1,17 @@
+version: '1.0'
+coordinator: ATLAS
+cross_chat_transport: NOT_PROVEN
+auto_chat_creation: NOT_PROVEN
+self_authorization: false
+handoff_mode: manual_or_authorized_queue
+agents:
+  - {id: ATLAS, role: Executive Orchestrator, reviewer: SENTINEL, advisor: AEGIS}
+  - {id: AEGIS, role: Trust & Security, domain: A, reviewer: SENTINEL, advisor: NEXUS}
+  - {id: FORGE, role: Platform & Engineering, domain: B, reviewer: AEGIS, advisor: VISION}
+  - {id: PIXEL, role: Product & Design, domain: C, reviewer: SENTINEL, advisor: KICK}
+  - {id: SENTINEL, role: Quality & Release, domain: D, reviewer: AEGIS, advisor: FORGE}
+  - {id: PULSE, role: Market & Revenue, domain: E, reviewer: SENTINEL, advisor: SCOUT}
+  - {id: SCOUT, role: Player Intelligence, reviewer: SENTINEL, advisor: NEXUS}
+  - {id: VISION, role: Computer Vision & Data Science, reviewer: FORGE, advisor: KICK}
+  - {id: KICK, role: Personal Coaching, reviewer: SENTINEL, advisor: VISION}
+  - {id: NEXUS, role: Knowledge Management, reviewer: AEGIS, advisor: ATLAS}

@@ -1,0 +1,379 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.Hub
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.ShowChart
+import androidx.compose.material.icons.filled.SportsSoccer
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.data.model.DataSourceMode
+import com.example.data.model.TrainingDrillEntity
+import com.example.ui.CockpitData
+import com.example.ui.components.BalanceMatrixRow
+import com.example.ui.components.ConfidenceMeter
+import com.example.ui.components.QuickRouteChip
+import com.example.ui.components.SectionHeader
+import com.example.ui.components.StatusBadge
+import com.example.ui.components.SubScreenTopBar
+import com.example.ui.components.TactixCard
+import com.example.ui.components.TrendLineChart
+import com.example.ui.components.VerificationBadge
+import com.example.ui.theme.TactixAnalytics
+import com.example.ui.theme.TactixBackground
+import com.example.ui.theme.TactixMarket
+import com.example.ui.theme.TactixPrimary
+import com.example.ui.theme.TactixSecondary
+import com.example.ui.theme.TactixTextMuted
+import com.example.ui.theme.TactixTextSecondary
+import com.example.ui.theme.TactixWarning
+
+@Composable
+fun AnalyticsHubScreen(
+    data: CockpitData,
+    onNavigate: (String) -> Unit
+) {
+    val matchesAsc = data.matches.sortedBy { it.createdAtMillis }
+    val passSeries = matchesAsc.map { it.passAccuracyPct.toFloat() }
+    val xgSeries = matchesAsc.map { (it.xG * 10).toFloat() }
+    val matchLabels = matchesAsc.mapIndexed { idx, _ -> "M${idx + 1}" }
+
+    val avgPace = if (data.squadPlayers.isEmpty()) 0 else data.squadPlayers.map { it.pace }.average().toInt()
+    val avgShot = if (data.squadPlayers.isEmpty()) 0 else data.squadPlayers.map { it.shooting }.average().toInt()
+    val avgPass = if (data.squadPlayers.isEmpty()) 0 else data.squadPlayers.map { it.passing }.average().toInt()
+    val avgDrib = if (data.squadPlayers.isEmpty()) 0 else data.squadPlayers.map { it.dribbling }.average().toInt()
+    val avgDef = if (data.squadPlayers.isEmpty()) 0 else data.squadPlayers.map { it.defending }.average().toInt()
+    val avgPhy = if (data.squadPlayers.isEmpty()) 0 else data.squadPlayers.map { it.physical }.average().toInt()
+
+    val activeMode = data.activeMode
+    val modeAccent = when (activeMode) {
+        DataSourceMode.DEMO -> TactixMarket
+        DataSourceMode.OFFLINE -> TactixSecondary
+        DataSourceMode.LIVE -> TactixPrimary
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().background(TactixBackground),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("BI Analytics", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
+                StatusBadge(activeMode.labelDe, modeAccent)
+            }
+            Text(
+                "Trends, Squad-Matrix, Drilldown & Unsicherheitsindikatoren",
+                style = MaterialTheme.typography.bodySmall,
+                color = TactixTextSecondary
+            )
+        }
+
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                QuickRouteChip("Training", Icons.Filled.FitnessCenter, TactixMarket, { onNavigate(Routes.TRAINING) }, Modifier.weight(1f))
+                QuickRouteChip("Marktradar", Icons.Filled.ShowChart, TactixAnalytics, { onNavigate(Routes.MARKET) }, Modifier.weight(1f))
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                QuickRouteChip("Matches", Icons.Filled.SportsSoccer, TactixSecondary, { onNavigate(Routes.MATCH_ANALYSIS) }, Modifier.weight(1f))
+                QuickRouteChip("Wissen", Icons.Filled.Hub, TactixPrimary, { onNavigate(Routes.KNOWLEDGE) }, Modifier.weight(1f))
+            }
+        }
+
+        item {
+            TactixCard(borderColor = TactixSecondary.copy(alpha = 0.4f)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionHeader("Passquoten-Trend (%)", badge = activeMode.labelDe, badgeColor = modeAccent)
+                    if (passSeries.isEmpty()) {
+                        Text(
+                            "Keine Match-Daten im Modus ${activeMode.labelDe}. Erfasse Matches oder wechsle auf DEMO.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TactixTextSecondary
+                        )
+                    } else {
+                        TrendLineChart(
+                            values = passSeries,
+                            labels = matchLabels,
+                            accent = TactixSecondary,
+                            unitSuffix = "%"
+                        )
+                        Text(
+                            "Quelle: ${data.matches.firstOrNull()?.source ?: activeMode.labelDe} · Keine offiziellen EA-Match-Telemetrien.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TactixTextMuted
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            TactixCard(borderColor = TactixAnalytics.copy(alpha = 0.4f)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionHeader("Offensiv-Druck (xG × 10)", badge = activeMode.labelDe, badgeColor = modeAccent)
+                    if (xgSeries.isEmpty()) {
+                        Text(
+                            "Noch keine xG-Werte im aktiven Datensatz vorhanden.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TactixTextSecondary
+                        )
+                    } else {
+                        TrendLineChart(
+                            values = xgSeries,
+                            labels = matchLabels,
+                            accent = TactixAnalytics
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            TactixCard {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SectionHeader("Squad-Balance-Matrix (${data.consents.activeFormation})", badge = activeMode.labelDe, badgeColor = modeAccent)
+                    if (data.squadPlayers.isEmpty()) {
+                        Text(
+                            "Keine aufgestellten Spieler im Modus ${activeMode.labelDe}.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TactixTextSecondary
+                        )
+                    } else {
+                        BalanceMatrixRow("Tempo", avgPace, accent = TactixPrimary)
+                        BalanceMatrixRow("Schuss", avgShot, accent = TactixMarket)
+                        BalanceMatrixRow("Passspiel", avgPass, accent = TactixSecondary)
+                        BalanceMatrixRow("Dribbling", avgDrib, accent = TactixPrimary)
+                        BalanceMatrixRow("Defensive", avgDef, accent = TactixAnalytics)
+                        BalanceMatrixRow("Physis", avgPhy, accent = TactixSecondary)
+                    }
+                }
+            }
+        }
+
+        item {
+            TactixCard {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SectionHeader("Trainingsfortschritt")
+                    data.drills.forEach { d ->
+                        ConfidenceMeter(
+                            label = "${d.focusArea}: ${d.title.take(22)}",
+                            confidence = d.currentProgressPct / 100f,
+                            accent = if (d.completedToday) TactixPrimary else TactixMarket
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun TrainingLabScreen(
+    data: CockpitData,
+    isSignedIn: Boolean,
+    onToggleDrill: (TrainingDrillEntity) -> Unit,
+    onSyncDrillCloud: (TrainingDrillEntity) -> Unit,
+    onBack: () -> Unit
+) {
+    val completedCount = data.drills.count { it.completedToday }
+    Column(modifier = Modifier.fillMaxSize().background(TactixBackground)) {
+        SubScreenTopBar(
+            title = "Training Lab",
+            subtitle = "Tagesplan · $completedCount/${data.drills.size} abgeschlossen",
+            badge = "KICK PRIO",
+            onBack = onBack
+        )
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            item {
+                TactixCard(borderColor = TactixPrimary.copy(alpha = 0.4f)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Pilot-Fokus (FC-MOBILE_27)", style = MaterialTheme.typography.titleMedium, color = TactixPrimary)
+                        Text(
+                            "Direktpass, Flanken in den Lauf, Distanzschüsse, Freistöße und Heel-to-Heel Separation.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TactixTextSecondary
+                        )
+                    }
+                }
+            }
+
+            items(data.drills, key = { it.id }) { drill ->
+                TactixCard(
+                    borderColor = if (drill.completedToday) TactixPrimary.copy(alpha = 0.55f) else TactixSecondary.copy(alpha = 0.25f),
+                    onClick = { onToggleDrill(drill) }
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(
+                                    imageVector = if (drill.completedToday) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
+                                    contentDescription = if (drill.completedToday) "Erledigt" else "Offen",
+                                    tint = if (drill.completedToday) TactixPrimary else TactixTextMuted,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                                Column {
+                                    Text(drill.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
+                                    Text("${drill.focusArea} · ${drill.durationMinutes} Min · Ziel: ${drill.targetMetric}", style = MaterialTheme.typography.bodySmall, color = TactixTextSecondary)
+                                }
+                            }
+                            if (isSignedIn) {
+                                IconButton(onClick = { onSyncDrillCloud(drill) }) {
+                                    Icon(Icons.Filled.CloudUpload, contentDescription = "Training syncen", tint = TactixSecondary)
+                                }
+                            }
+                        }
+                        Text(drill.priorityReason, style = MaterialTheme.typography.bodySmall, color = TactixTextMuted)
+                        ConfidenceMeter(
+                            label = "Meisterschaft (${drill.totalCompletions}× absolviert)",
+                            confidence = drill.currentProgressPct / 100f,
+                            accent = if (drill.completedToday) TactixPrimary else TactixMarket
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun MarketRadarScreen(
+    data: CockpitData,
+    onBack: () -> Unit
+) {
+    val activeMode = data.activeMode
+    val sorted = remember(data.marketObservations) {
+        data.marketObservations.sortedByDescending { it.valueIndex }
+    }
+    var onlyWatchlist by remember { mutableStateOf(false) }
+    val visible = if (onlyWatchlist) sorted.filter { it.delta24hPct < 0 } else sorted
+    val priceSeries = remember(sorted) { sorted.map { it.priceMillions.toFloat() } }
+    val priceLabels = remember(sorted) { sorted.map { it.playerName.substringBefore(" ").take(6) } }
+
+    Column(modifier = Modifier.fillMaxSize().background(TactixBackground)) {
+        SubScreenTopBar(
+            title = "Marktradar",
+            subtitle = "Preisbeobachtungen & Value-Index",
+            badge = activeMode.labelDe,
+            onBack = onBack
+        )
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item {
+                TactixCard(borderColor = TactixMarket.copy(alpha = 0.45f)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SectionHeader("Beobachtete Marktpreise (Mio.)", badge = activeMode.labelDe, badgeColor = if (activeMode == DataSourceMode.DEMO) TactixMarket else TactixPrimary)
+                        if (priceSeries.isEmpty()) {
+                            Text(
+                                "Keine echten Marktbeobachtungen im Modus ${activeMode.labelDe}. Keine simulierten Werte eingeblendet.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TactixTextSecondary
+                            )
+                        } else {
+                            TrendLineChart(
+                                values = priceSeries,
+                                labels = priceLabels,
+                                accent = TactixMarket,
+                                unitSuffix = "M"
+                            )
+                        }
+                        Text(
+                            "Hinweis: Keine ungenehmigten Scraping-Daten. RenderZ nur über erlaubte Zugriffe.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TactixTextMuted
+                        )
+                    }
+                }
+            }
+
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StatusBadge(
+                        label = if (onlyWatchlist) "FILTER: PREISRÜCKGANG" else "ALLE BEOBACHTUNGEN (${sorted.size})",
+                        accent = TactixMarket
+                    )
+                    androidx.compose.material3.TextButton(
+                        onClick = { onlyWatchlist = !onlyWatchlist },
+                        modifier = Modifier.height(48.dp)
+                    ) {
+                        Text(if (onlyWatchlist) "Alle zeigen" else "Nur Dips", color = TactixPrimary)
+                    }
+                }
+            }
+
+            items(visible, key = { it.id }) { obs ->
+                val isPositive = obs.delta24hPct >= 0
+                TactixCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(obs.playerName, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
+                                VerificationBadge(obs.verificationStatus)
+                            }
+                            Text("${obs.cardVersion} · Liquidität: ${obs.liquidityLabel}", style = MaterialTheme.typography.bodySmall, color = TactixTextSecondary)
+                            Text("Value-Index: ${obs.valueIndex}/10 · ${obs.source}", style = MaterialTheme.typography.labelSmall, color = TactixTextMuted)
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text("${obs.priceMillions.toInt()}M", style = MaterialTheme.typography.titleLarge, color = TactixMarket, fontWeight = FontWeight.Bold)
+                            StatusBadge(
+                                label = "${if (isPositive) "+" else ""}${obs.delta24hPct}%",
+                                accent = if (isPositive) TactixPrimary else TactixWarning
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

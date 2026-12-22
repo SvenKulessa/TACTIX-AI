@@ -1,0 +1,119 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidSquadSnapshot(data, userId) {
+      return data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.formation is string && data.formation.size() >= 3 && data.formation.size() <= 32 &&
+        data.teamOvr is int && data.teamOvr >= 50 && data.teamOvr <= 140 &&
+        data.playerCount is int && data.playerCount >= 1 && data.playerCount <= 18 &&
+        (!('chemistryNote' in data) || data.chemistryNote == null || (data.chemistryNote is string && data.chemistryNote.size() <= 400)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTrainingLog(data, userId) {
+      return data.userId == userId &&
+        data.drillKey is string && data.drillKey.size() >= 1 && data.drillKey.size() <= 64 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        data.focusArea is string && data.focusArea.size() >= 1 && data.focusArea.size() <= 64 &&
+        data.minutes is int && data.minutes >= 1 && data.minutes <= 180 &&
+        (data.confidenceScore is number) && data.confidenceScore >= 0 && data.confidenceScore <= 100 &&
+        data.completed is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMatchNote(data, userId) {
+      return data.userId == userId &&
+        data.opponentLabel is string && data.opponentLabel.size() >= 1 && data.opponentLabel.size() <= 80 &&
+        data.mode in ['H2H', 'VSA', 'MM'] &&
+        data.scoreline is string && data.scoreline.size() >= 1 && data.scoreline.size() <= 16 &&
+        data.tacticalTakeaway is string && data.tacticalTakeaway.size() >= 1 && data.tacticalTakeaway.size() <= 1000 &&
+        data.verificationStatus in ['MANUAL', 'IMPORTED', 'INFERRED'] &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId}/squads/{squadId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(squadId);
+      allow create: if isOwner(userId) &&
+        isValidId(squadId) &&
+        incoming().keys().hasAll(['userId', 'name', 'formation', 'teamOvr', 'playerCount', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'name', 'formation', 'teamOvr', 'chemistryNote', 'playerCount', 'createdAt', 'updatedAt']) &&
+        isValidSquadSnapshot(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        isValidId(squadId) &&
+        isValidSquadSnapshot(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'formation', 'teamOvr', 'chemistryNote', 'playerCount', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(squadId);
+    }
+
+    match /users/{userId}/training_logs/{logId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(logId);
+      allow create: if isOwner(userId) &&
+        isValidId(logId) &&
+        incoming().keys().hasAll(['userId', 'drillKey', 'title', 'focusArea', 'minutes', 'confidenceScore', 'completed', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'drillKey', 'title', 'focusArea', 'minutes', 'confidenceScore', 'completed', 'createdAt', 'updatedAt']) &&
+        isValidTrainingLog(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        isValidId(logId) &&
+        isValidTrainingLog(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'focusArea', 'minutes', 'confidenceScore', 'completed', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(logId);
+    }
+
+    match /users/{userId}/match_notes/{noteId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(noteId);
+      allow create: if isOwner(userId) &&
+        isValidId(noteId) &&
+        incoming().keys().hasAll(['userId', 'opponentLabel', 'mode', 'scoreline', 'tacticalTakeaway', 'verificationStatus', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'opponentLabel', 'mode', 'scoreline', 'tacticalTakeaway', 'verificationStatus', 'createdAt', 'updatedAt']) &&
+        isValidMatchNote(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        isValidId(noteId) &&
+        isValidMatchNote(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['opponentLabel', 'mode', 'scoreline', 'tacticalTakeaway', 'verificationStatus', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(noteId);
+    }
+  }
+}

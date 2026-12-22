@@ -1,0 +1,67 @@
+{
+  "entities": {
+    "CloudSquadSnapshot": {
+      "title": "CloudSquadSnapshot",
+      "description": "User-owned FC Mobile squad snapshot synced to Firestore",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner" },
+        "name": { "type": "string", "description": "Squad display name (1..80 chars)" },
+        "formation": { "type": "string", "description": "Formation code such as 4-3-3 Holding" },
+        "teamOvr": { "type": "integer", "description": "Calculated team OVR (50..140)" },
+        "chemistryNote": { "type": "string", "description": "Tactical balance note (max 400 chars)" },
+        "playerCount": { "type": "integer", "description": "Number of players in snapshot (1..18)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "name", "formation", "teamOvr", "playerCount", "createdAt", "updatedAt"]
+    },
+    "CloudTrainingLog": {
+      "title": "CloudTrainingLog",
+      "description": "User-owned completed training drill log synced to Firestore",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner" },
+        "drillKey": { "type": "string", "description": "Drill identifier such as direct_passing" },
+        "title": { "type": "string", "description": "Drill title (1..100 chars)" },
+        "focusArea": { "type": "string", "description": "Focus category" },
+        "minutes": { "type": "integer", "description": "Duration in minutes (1..180)" },
+        "confidenceScore": { "type": "number", "description": "Self-rated execution score (0..100)" },
+        "completed": { "type": "boolean", "description": "Completion state" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "drillKey", "title", "focusArea", "minutes", "confidenceScore", "completed", "createdAt", "updatedAt"]
+    },
+    "CloudMatchNote": {
+      "title": "CloudMatchNote",
+      "description": "User-owned post-match tactical note synced to Firestore",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner" },
+        "opponentLabel": { "type": "string", "description": "Match opponent label (1..80 chars)" },
+        "mode": { "type": "string", "enum": ["H2H", "VSA", "MM"], "description": "Game mode" },
+        "scoreline": { "type": "string", "description": "Result string e.g. 3:1" },
+        "tacticalTakeaway": { "type": "string", "description": "Post-match coaching note (max 1000 chars)" },
+        "verificationStatus": { "type": "string", "enum": ["MANUAL", "IMPORTED", "INFERRED"], "description": "Provenance status" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "opponentLabel", "mode", "scoreline", "tacticalTakeaway", "verificationStatus", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/squads/{squadId}": {
+      "schema": { "$ref": "#/entities/CloudSquadSnapshot" },
+      "description": "Owner-isolated synced squad snapshots"
+    },
+    "/users/{userId}/training_logs/{logId}": {
+      "schema": { "$ref": "#/entities/CloudTrainingLog" },
+      "description": "Owner-isolated synced training drill logs"
+    },
+    "/users/{userId}/match_notes/{noteId}": {
+      "schema": { "$ref": "#/entities/CloudMatchNote" },
+      "description": "Owner-isolated post-match coaching notes"
+    }
+  }
+}
