@@ -1,0 +1,6 @@
+{
+  "name": "TACTIX AI",
+  "description": "Mobile-first FC Mobile Performance-Intelligence-Cockpit mit Squad Lab, Vision Lab, BI-Analytics, KICK KI-Coach und Taktik-Bildstudio (Pilot E01).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
