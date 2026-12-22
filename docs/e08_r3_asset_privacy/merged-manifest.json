@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0",
+  "task_id": "TACTIX_PIXEL_E08_R3_ASSET_PRIVACY",
+  "generated_at_utc": "2026-12-22T20:10:27Z",
+  "repository": "SvenKulessa/TACTIX-AI",
+  "current_main_sha": "57dce2b423ee6f625f470fd6386ad0fd20f7c9f1",
+  "merged_prs_observed": [
+    {"number": 5, "title": "[TACTIX-AI-FORGE] E06 isolated sync pilot", "head_sha": "535dff7e7628518b367b4cc9ba5ded5596d7a0f3", "ci_run_id": 51134475499, "ci_conclusion": "success"},
+    {"number": 2, "title": "[TACTIX-AI-AEGIS] Repository Governance und Lizenzrichtlinien", "head_sha": "91413816cff6a1dff9b467037d6bb424c863a29d", "ci_run_id": null, "ci_conclusion": null},
+    {"number": 1, "title": "[TACTIX-AI-FORGE] Branch- und PR-Namenskonvention dokumentieren", "head_sha": "154874b326156557870098b1180e4f39d13b135f", "ci_run_id": null, "ci_conclusion": null}
+  ],
+  "open_unmerged_prs_observed": [
+    {
+      "number": 3,
+      "title": "[TACTIX-AI-FORGE] Backend Readiness E04 und PIXEL Integration E05",
+      "head_sha": "ab524c6bcbb25b98be79c4bea40903cdaba9cbb0",
+      "latest_ci_run_id": 51156090675,
+      "latest_ci_conclusion": "success",
+      "note": "Merged main (57dce2b4) into PR #3 branch; now also contains the 2 exposed screenshots pending purge."
+    }
+  ],
+  "this_task_pr": {
+    "pr_number": null,
+    "final_head_sha": null,
+    "ci_run_id": null,
+    "merged": false,
+    "reason": "No .git directory or GitHub write token in AI Studio sandbox; local .gitignore & evidence files written only."
+  },
+  "active_manifests_referenced": [
+    "docs/e08_universe7/five_mockups/manifest.json",
+    "docs/e08_r3_cinematic/r3-preview-manifest.json",
+    "docs/e08_r3_cinematic/r3-refinement-spec.json",
+    "docs/e08_r3_cinematic/r3-handover-atlas.yaml",
+    "docs/e08_r3_asset_privacy/asset-sha256-registry.json"
+  ]
+}

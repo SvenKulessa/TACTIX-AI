@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0",
+  "task_id": "TACTIX_PIXEL_E08_R3_ASSET_PRIVACY",
+  "generated_at_utc": "2026-12-22T20:10:27Z",
+  "policy_reference": "docs/policies/privacy-and-data.md",
+  "status": "SANITIZED_IN_APP_AND_APK__EXPOSED_IN_PUBLIC_GIT_REMEDIATION_REQUIRED",
+  "findings": {
+    "app_src_main_refs_to_private_screenshots": 0,
+    "apk_contains_private_screenshots": false,
+    "apk_contains_screenrecorder": false,
+    "docs_full_e08_r3_patch_refs_to_private_screenshots": 0,
+    "docs_e08_universe7_full_patch_note": "Line 507 mentions filename string 'Screenrecorder-20261222-200212' in design-comparison metadata text only (no media bytes); line 298 mentions 'public/assets/' in ignore-list text.",
+    "public_github_main_exposure": {
+      "commit_sha": "57dce2b423ee6f625f470fd6386ad0fd20f7c9f1",
+      "exposed_files": [
+        "public/assets/aistudio/Screenshot_20261222_203347_a25c8c92.jpg",
+        "public/assets/aistudio/Screenshot_20261222_203358_0289cb25.jpg"
+      ],
+      "also_propagated_to_pr3_branch_head": "ab524c6bcbb25b98be79c4bea40903cdaba9cbb0"
+    },
+    "sanitized_replacements_in_app": [
+      "app/src/main/res/drawable/img_r3_home_night_stadium.jpg",
+      "app/src/main/res/drawable/img_r3_squad_locker_room.jpg",
+      "app/src/main/res/drawable/img_r3_vision_science_lab.jpg",
+      "app/src/main/res/drawable/img_r3_coach_center.jpg"
+    ],
+    "preventive_mitigation_applied_locally": ".gitignore updated with 'public/assets/aistudio/'",
+    "emulator_runtime_screenshots_available": false,
+    "emulator_note": "No Android Emulator or ADB available in this container; sanitized runtime UI screenshots require physical device or external CI emulator capture."
+  },
+  "owner_remediation_steps": [
+    "Run git rm --cached public/assets/aistudio/Screenshot_20261222_203347_a25c8c92.jpg public/assets/aistudio/Screenshot_20261222_203358_0289cb25.jpg on main and PR #3 branch.",
+    "Purge both blobs from public Git history (e.g., git filter-repo) and coordinate force-push with collaborators.",
+    "Keep public/assets/aistudio/ in .gitignore and store private originals solely in the private Google Drive folder 1k6JbImsYcgnYzBwjhtdNlETbgbSk258b."
+  ]
+}

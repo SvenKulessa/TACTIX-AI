@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0",
+  "task_id": "TACTIX_PIXEL_E08_R3_ASSET_PRIVACY",
+  "generated_at_utc": "2026-12-22T20:10:27Z",
+  "android_backup_xml_audit": {
+    "backup_rules_xml": {
+      "path": "app/src/main/res/xml/backup_rules.xml",
+      "state": "UNCONFIGURED_TEMPLATE_STUB_COMMENTED_OUT",
+      "modified_in_this_task": false,
+      "reason": "Owned by open unmerged PR #3 scope; left untouched."
+    },
+    "data_extraction_rules_xml": {
+      "path": "app/src/main/res/xml/data_extraction_rules.xml",
+      "state": "UNCONFIGURED_TEMPLATE_STUB_COMMENTED_OUT",
+      "modified_in_this_task": false,
+      "reason": "Owned by open unmerged PR #3 scope; left untouched."
+    },
+    "android_autobackup_restore_test": "NOT_PROVEN (no physical device / ADB / emulator in sandbox)"
+  },
+  "executed_unit_tests": {
+    "sync_pilot_unittest": {
+      "command": "python3 -m unittest discover -s sync_pilot -p \"test_*.py\" -v",
+      "result": "PASS",
+      "passed": 8,
+      "total": 8,
+      "duration_seconds": 0.066,
+      "scope_warning": "SYNTHETIC_ISOLATED_PILOT_ONLY — production provider atomicity is NOT_PROVEN"
+    },
+    "android_debug_unit_tests_prior_run": {
+      "result": "PASS",
+      "passed": 24,
+      "total": 24,
+      "note": "Verified on identical unchanged app/src/ code during E08-R3 build (APK SHA-256 9646dd8235665127688113bec128fdb6dc16016973a8f150eee08bea8b0aff7b)."
+    }
+  }
+}

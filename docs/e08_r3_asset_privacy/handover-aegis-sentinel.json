@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0",
+  "task_id": "TACTIX_PIXEL_E08_R3_ASSET_PRIVACY",
+  "reviewer": "AEGIS",
+  "advisor": "SENTINEL",
+  "budget_eur": 0,
+  "merge_performed": false,
+  "release_status": "HOLD",
+  "PR_NUMBER": null,
+  "FINAL_HEAD_SHA": null,
+  "CURRENT_MAIN_SHA": "57dce2b423ee6f625f470fd6386ad0fd20f7c9f1",
+  "CI_RUN_ID": null,
+  "related_open_pr": {
+    "PR_NUMBER": 3,
+    "HEAD_SHA": "ab524c6bcbb25b98be79c4bea40903cdaba9cbb0",
+    "LATEST_BACKEND_CI_RUN_ID": 51156090675,
+    "LATEST_BACKEND_CI_CONCLUSION": "success",
+    "MERGED": false
+  },
+  "CRITICAL_PRIVACY_FINDING": {
+    "severity": "HIGH",
+    "summary_de": "2 private User-Screenshots wurden in Commit 57dce2b423ee6f625f470fd6386ad0fd20f7c9f1 auf dem öffentlichen GitHub-Branch main (und über Merge ab524c6b auch in PR #3) mitpubliziert. Im App-Code und in der Debug-APK sind sie NICHT enthalten.",
+    "exposed_paths": [
+      "public/assets/aistudio/Screenshot_20261222_203347_a25c8c92.jpg",
+      "public/assets/aistudio/Screenshot_20261222_203358_0289cb25.jpg"
+    ],
+    "local_preventive_fix": ".gitignore ergänzt um public/assets/aistudio/",
+    "owner_action_required": "git rm + History-Purge (z. B. git filter-repo) auf main und PR #3 durch Owner."
+  },
+  "ASSET_SHA256_REGISTRY": "docs/e08_r3_asset_privacy/asset-sha256-registry.json",
+  "LICENSE_EVIDENCE": "docs/e08_r3_asset_privacy/license-evidence.json",
+  "SANITIZED_SCREENSHOT_EVIDENCE": "docs/e08_r3_asset_privacy/sanitized-screenshot-evidence.json",
+  "MERGED_MANIFEST": "docs/e08_r3_asset_privacy/merged-manifest.json",
+  "BACKUP_TEST_RESULTS": "docs/e08_r3_asset_privacy/backup-test-results.json",
+  "NOTION_EVIDENCE": "docs/e08_r3_asset_privacy/notion-evidence.md",
+  "blockers": [
+    "Kein .git / GitHub-Schreibtoken in der Sandbox -> kein neuer PR/CI-Run/History-Purge möglich.",
+    "Kein NOTION_TOKEN konfiguriert -> kein authentifizierter Notion-Write/Readback.",
+    "Kein physisches Gerät/ADB -> Android-Auto-Backup-Restore & Laufzeit-Screenshots NOT_PROVEN.",
+    "PR #3 besitzt unkonfigurierte backup_rules.xml / data_extraction_rules.xml (nicht angerührt)."
+  ]
+}
