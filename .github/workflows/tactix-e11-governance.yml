@@ -1,0 +1,139 @@
+name: TACTIX E11 scheduled read-only evidence
+
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+
+concurrency:
+  group: tactix-e11-read-only-governance
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    if: github.repository == 'SvenKulessa/TACTIX-AI' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Observe public GitHub metadata without executing repository code
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_PROMPT_DISABLED: '1'
+          GH_NO_UPDATE_NOTIFIER: '1'
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import datetime as dt
+          import hashlib
+          import json
+          import os
+          import re
+          import shutil
+          import subprocess
+
+          REPO = "SvenKulessa/TACTIX-AI"
+          BASE = "bb2a9000c91ca94d8a80941736b7c63bbb387344"
+          PR8 = "12900601df6b6d3e5cfccde80f7248ddd638e484"
+          SNAPSHOTS = (
+              (17602311954, 51188479802, "main", "8983a7ee8c06d84aa54481357122840ba8e0126617167430397daab9e954f924"),
+              (17602832367, 51190831902, "tactix-ai-forge/admin-audit-20261222", "b1b37917b03c58ea0409b43bf842aafc52e5b7cea45504a30a1430eac54bb79e"),
+          )
+
+          def require(value, code):
+              if not value:
+                  raise RuntimeError(code)
+
+          def get(endpoint):
+              result = subprocess.run(
+                  ["gh", "api", "--hostname", "github.com", "--method", "GET",
+                   "repos/" + REPO + "/" + endpoint],
+                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                  timeout=15, check=False,
+              )
+              require(result.returncode == 0, "GITHUB_GET_FAILED")
+              require(len(result.stdout) <= 2_000_000, "RESPONSE_LIMIT")
+              return json.loads(result.stdout)
+
+          def timestamp(value):
+              return dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+          def publish(receipt):
+              raw = json.dumps(receipt, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+              envelope = {"receipt": receipt, "sha256": hashlib.sha256(raw.encode()).hexdigest()}
+              line = json.dumps(envelope, sort_keys=True, ensure_ascii=True)
+              print(line)
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+                  summary.write("### E11 public-safe readback (not admission)\n\n")
+                  summary.write("```json\n" + line + "\n```\n")
+
+          def main():
+              require(os.environ["GITHUB_REPOSITORY"] == REPO, "REPOSITORY_MISMATCH")
+              require(os.environ["GITHUB_REF"] == "refs/heads/main", "BRANCH_MISMATCH")
+              run_id = os.environ["GITHUB_RUN_ID"]
+              require(re.fullmatch(r"[0-9]+", run_id), "INVALID_RUN_ID")
+              now = dt.datetime.now(dt.timezone.utc)
+              receipt = {
+                  "schema": "TACTIX_E11_GITHUB_READBACK_V1", "repository": REPO,
+                  "run_id": int(run_id), "run_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
+                  "observed_utc": now.isoformat(), "pr8_policy": "HOLD",
+                  "execution_admission": "NOT_ADMITTED", "dispatch": False,
+                  "native_runner": {"python": True, **{x: bool(shutil.which(x)) for x in ("git", "gh", "java", "javac", "gradle", "codeql")}},
+              }
+              run = get("actions/runs/" + run_id)
+              require(run.get("id") == int(run_id), "RUN_ID_MISMATCH")
+              require(run.get("head_sha") == os.environ["GITHUB_SHA"], "RUN_SHA_MISMATCH")
+              age = (now - timestamp(run["created_at"])).total_seconds()
+              # The concurrency queue is not an atomic distributed claim.
+              # Skip stale queued runs rather than doing the same discovery late.
+              if age < 0 or age > 300:
+                  receipt["status"] = "SKIP_STALE_QUEUE"
+                  publish(receipt)
+                  return
+              branch = get("branches/main")
+              pr = get("pulls/8")
+              main_sha = branch["commit"]["sha"]
+              head_sha = pr["head"]["sha"]
+              base_sha = pr["base"]["sha"]
+              require(all(re.fullmatch(r"[0-9a-f]{40}", x) for x in (main_sha, head_sha, base_sha)), "INVALID_SHA")
+              receipt["main_sha"] = main_sha
+              receipt["pr8_head_sha"] = head_sha
+              receipt["pr8_base_sha"] = base_sha
+              stable = main_sha == BASE and head_sha == PR8 and base_sha == BASE and pr["state"] == "open"
+              receipt["baseline_binding"] = "PASS" if stable else "STALE"
+              receipt["run_head_binding"] = "PASS" if main_sha == os.environ["GITHUB_SHA"] else "STALE"
+              observations = []
+              for aid, rid, ref, digest in SNAPSHOTS:
+                  a = get("actions/artifacts/" + str(aid))
+                  w = a.get("workflow_run") or {}
+                  valid = (
+                      a.get("id") == aid and a.get("expired") is False
+                      and a.get("digest") == "sha256:" + digest
+                      and w.get("id") == rid and w.get("head_sha") == BASE
+                      and w.get("head_branch") == ref
+                  )
+                  observations.append({"artifact_id": aid, "metadata_binding": "PASS" if valid else "FAIL"})
+              receipt["gates"] = {
+                  "G01": {"status": "NOT_PROVEN", "historical_artifact_metadata": observations,
+                          "scope": "metadata only; no dependency or provider graph admission"},
+                  "G02": {"status": "NOT_RUN"},
+                  "G03": {"status": "NOT_RUN"},
+                  "G04": {"status": "NOT_RUN", "reason": "external private controller only"},
+                  "G05": {"status": "NOT_RUN", "reason": "independent admin reviewer only"},
+              }
+              receipt["status"] = "EVALUATED" if stable and receipt["run_head_binding"] == "PASS" else "STALE"
+              publish(receipt)
+
+          if __name__ == "__main__":
+              try:
+                  main()
+              except Exception:
+                  # Never emit raw API bodies, exceptions, or environment contents.
+                  print("E11 read-only discovery BLOCKED; review GitHub access or malformed metadata.")
+                  raise SystemExit(2)
+          PY
