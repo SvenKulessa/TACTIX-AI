@@ -1,0 +1,28 @@
+name: TACTIX E10 synthetic fixture CI
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'tools/e10_fixture_validator.py'
+      - 'tools/test_e10_fixture_validator.py'
+      - '.github/workflows/tactix-e10-fixture.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic-fixture:
+    if: github.repository == 'SvenKulessa/TACTIX-AI' && github.event.pull_request.head.repo.full_name == 'SvenKulessa/TACTIX-AI'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Validate synthetic fixtures only (no provider evidence or admission)
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          python3 -B tools/test_e10_fixture_validator.py
