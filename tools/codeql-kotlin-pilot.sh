@@ -6,6 +6,8 @@ umask 077
 test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
 test -x "$CODEQL_BIN"
 test -x "$RUNNER_TEMP/gradle-9.3.1/bin/gradle"
+# CodeQL CLI tokenizes --command itself; its runner path must not contain spaces.
+case "$RUNNER_TEMP" in *[[:space:]]*) exit 2 ;; esac
 test ! -e debug.keystore && test ! -L debug.keystore
 test ! -e my-upload-key.jks && test ! -L my-upload-key.jks
 test ! -e .env && test ! -L .env
@@ -26,7 +28,7 @@ PY
 # Capture both production and test compilation; no device/emulator needed.
 "$CODEQL_BIN" database create "$tmp/database" --language=java-kotlin \
   --source-root="$GITHUB_WORKSPACE" --sublanguage-file-coverage --threads=2 \
-  --command="'$RUNNER_TEMP/gradle-9.3.1/bin/gradle' --no-daemon --no-build-cache --rerun-tasks -Pkotlin.compiler.execution.strategy=in-process :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest"
+  --command="$RUNNER_TEMP/gradle-9.3.1/bin/gradle --no-daemon --no-build-cache --rerun-tasks -Pkotlin.compiler.execution.strategy=in-process :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest"
 test -f "$tmp/database/codeql-database.yml"
 "$CODEQL_BIN" database analyze "$tmp/database" codeql/java-queries \
   --threads=2 --format=sarifv2.1.0 --sarif-add-baseline-file-info \
