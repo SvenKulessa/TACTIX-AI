@@ -1,0 +1,6 @@
+**
+!backend/
+!backend/main.py
+!backend/tactix_integrations_router.py
+!backend/requirements.txt
+!Dockerfile
