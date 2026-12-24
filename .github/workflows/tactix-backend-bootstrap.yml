@@ -1,4 +1,4 @@
-name: TACTIX Backend Bootstrap
+name: TACTIX Backend and Deployment Evidence
 on:
   pull_request:
     branches: [main]
@@ -7,15 +7,23 @@ permissions:
   contents: read
 jobs:
   backend-build:
-    if: github.repository == 'SvenKulessa/TACTIX-AI' && github.event.pull_request.head.repo.full_name == 'SvenKulessa/TACTIX-AI' && github.event.pull_request.head.ref == 'tactix-ai-forge/dependabot-bootstrap-20261224'
+    if: github.repository == 'SvenKulessa/TACTIX-AI' && github.event.pull_request.head.repo.full_name == 'SvenKulessa/TACTIX-AI' && github.event.pull_request.base.ref == 'main' && startsWith(github.event.pull_request.head.ref, 'tactix-ai-')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
       - name: Build exact isolated Docker candidate
-        run: docker build -t tactix-bootstrap-test .
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          [[ "$HEAD_BRANCH" =~ ^tactix-ai-[a-z]+/[a-z0-9][a-z0-9._-]*-[0-9]{8}$ ]]
+          docker build -t tactix-bootstrap-test .
       - name: Test auth and gateway without real provider credentials
         run: |
           docker run --rm --entrypoint sh -u 0 \
@@ -41,6 +49,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ github.event.pull_request.base.sha }}
       - name: Read verified existing Render service; never deploy
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
@@ -49,13 +58,17 @@ jobs:
     needs: render-readback
     runs-on: ubuntu-latest
     timeout-minutes: 4
+    concurrency:
+      group: tactix-render-evidence
+      cancel-in-progress: false
     environment:
-      name: TACTIX-AI
+      name: TACTIX-VERIFY
       url: https://fc-mobile-27.onrender.com
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ github.event.pull_request.base.sha }}
       - name: Independently reverify actual active deployment before success
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
