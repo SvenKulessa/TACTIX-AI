@@ -54,3 +54,5 @@ for run in runs:
 print('PROVIDER_UPLOAD=NOT_RUN')
 print('E10_G03=NOT_ADMITTED')
 PY
+# Reconcile tracked Kotlin against CodeQL diagnostic locations before claiming coverage.
+python3 tools/codeql-kotlin-coverage.py "$tmp/local.sarif"
