@@ -1,0 +1,62 @@
+name: TACTIX Backend Bootstrap
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+jobs:
+  backend-build:
+    if: github.repository == 'SvenKulessa/TACTIX-AI' && github.event.pull_request.head.repo.full_name == 'SvenKulessa/TACTIX-AI' && github.event.pull_request.head.ref == 'tactix-ai-forge/dependabot-bootstrap-20261224'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build exact isolated Docker candidate
+        run: docker build -t tactix-bootstrap-test .
+      - name: Test auth and gateway without real provider credentials
+        run: |
+          docker run --rm --entrypoint sh -u 0 \
+            -v "$PWD/backend/test_gateway.py:/app/backend/test_gateway.py:ro" \
+            -v "$PWD/backend/requirements-test.txt:/tmp/requirements-test.txt:ro" \
+            tactix-bootstrap-test -c 'pip install --require-hashes --only-binary=:all: -r /tmp/requirements-test.txt && python -m pytest -q backend/test_gateway.py'
+      - name: Smoke test local isolated image
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          trap 'docker rm -f tactix-bootstrap-smoke >/dev/null 2>&1 || true' EXIT
+          docker run -d --name tactix-bootstrap-smoke -p 127.0.0.1:10000:10000 -e TACTIX_BUILD_SHA="$EXPECTED_HEAD" tactix-bootstrap-test
+          curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 5 -fsS http://127.0.0.1:10000/healthz
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:10000/readyz)" = 503
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer synthetic' http://127.0.0.1:10000/v1/notion/pages)" = 503
+          curl -fsS http://127.0.0.1:10000/version | python3 -c 'import json,os,sys; assert json.load(sys.stdin)=={"project":"FC-MOBILE_27","sha":os.environ["EXPECTED_HEAD"]}'
+  render-readback:
+    needs: backend-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read verified existing Render service; never deploy
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: python3 -I .github/scripts/verify-render-bootstrap.py
+  verified-deployment:
+    needs: render-readback
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    environment:
+      name: TACTIX-AI
+      url: https://fc-mobile-27.onrender.com
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Independently reverify actual active deployment before success
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: python3 -I .github/scripts/verify-render-bootstrap.py
