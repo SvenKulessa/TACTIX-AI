@@ -1,6 +1,4 @@
-# Staged replacement: no provider upload while Default is still active.
-# Do not merge this rehearsal configuration.
-name: TACTIX CodeQL advanced rehearsal
+name: TACTIX CodeQL advanced
 on:
   push:
     branches: ['**']
@@ -11,11 +9,10 @@ on:
     - cron: '17 4 * * 1'
 permissions:
   contents: read
-  security-events: read
+  security-events: write
 jobs:
   analyze:
-    # Pilot-only: avoid duplicate push/schedule runs before controlled migration.
-    if: github.repository == 'SvenKulessa/TACTIX-AI' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'SvenKulessa/TACTIX-AI'
+    if: github.repository == 'SvenKulessa/TACTIX-AI'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -74,7 +71,7 @@ jobs:
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: /language:${{ matrix.language }}
-          upload: never
+          upload: always
           output: ${{ runner.temp }}/tactix-codeql-results
       - name: Verify tracked Kotlin coverage from local diagnostic evidence
         if: matrix.language == 'java-kotlin'
