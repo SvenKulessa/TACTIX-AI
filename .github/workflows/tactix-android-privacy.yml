@@ -1,0 +1,78 @@
+name: TACTIX Android Privacy CI
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'app/**'
+      - 'gradle/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/tactix-android-privacy.yml'
+permissions:
+  contents: read
+jobs:
+  android:
+    if: github.repository == 'SvenKulessa/TACTIX-AI' && github.event.pull_request.head.repo.full_name == 'SvenKulessa/TACTIX-AI'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Verify Android toolchain and build
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          java -version
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_HOME="$SDK_ROOT"
+          export ANDROID_SDK_ROOT="$SDK_ROOT"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print 2>/dev/null | sort -V | tail -1)"
+          if [ ! -x "$SDKMANAGER" ]; then
+            echo "Android command-line tools unavailable on runner"
+            exit 1
+          fi
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --list --channel=3 > /tmp/sdk-packages.txt
+          grep -E 'platforms;android-' /tmp/sdk-packages.txt || true
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --channel=3 "platforms;android-37.0"
+          curl -fsSL https://services.gradle.org/distributions/gradle-9.3.1-bin.zip -o /tmp/gradle.zip
+          # Independently pinned official Gradle 9.3.1 binary distribution checksum.
+          echo "b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06  /tmp/gradle.zip" | sha256sum -c -
+          unzip -q /tmp/gradle.zip -d /tmp
+          test ! -e debug.keystore && test ! -L debug.keystore
+          trap 'rm -f -- debug.keystore' EXIT
+          umask 077
+          keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 30 -dname "CN=CI Debug"
+          /tmp/gradle-9.3.1/bin/gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
+      - name: Verify merged Android backup policy
+        run: |
+          set -euo pipefail
+          python3 -I - <<'PY'
+          import pathlib
+          import xml.etree.ElementTree as ET
+          ns = '{http://schemas.android.com/apk/res/android}'
+          manifests = list(pathlib.Path('app/build/intermediates/merged_manifests').rglob('AndroidManifest.xml'))
+          assert manifests, 'Merged manifest missing'
+          for manifest in manifests:
+              app = ET.parse(manifest).getroot().find('application')
+              assert app is not None and app.get(ns+'allowBackup') == 'false', str(manifest)
+              assert app.get(ns+'fullBackupContent') == '@xml/backup_rules'
+              assert app.get(ns+'dataExtractionRules') == '@xml/data_extraction_rules'
+          domains = {'root','file','database','sharedpref','external','device_root','device_file','device_database','device_sharedpref'}
+          def verify(node):
+              assert {e.get('domain') for e in node.findall('exclude') if e.get('path') == '.'} == domains
+              assert not node.findall('include')
+          verify(ET.parse('app/src/main/res/xml/backup_rules.xml').getroot())
+          root = ET.parse('app/src/main/res/xml/data_extraction_rules.xml').getroot()
+          verify(root.find('cloud-backup'))
+          verify(root.find('device-transfer'))
+          print('Merged manifest and backup exclusions PASS')
+          PY
+          sha256sum app/build/outputs/apk/debug/*.apk
