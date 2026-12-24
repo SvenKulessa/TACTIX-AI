@@ -2,6 +2,7 @@
 import json
 import os
 import posixpath
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -54,7 +55,7 @@ def resolve_location(run, artifact, root):
     return normalized[len(root.rstrip("/")) + 1:]
 
 
-def reconcile(data, root, tracked):
+def reconcile(data, root, tracked, *, official_action_no_baseline=False):
     expected, extracted = set(), set()
     unresolved_expected = 0
     runs = data.get("runs", [])
@@ -81,7 +82,14 @@ def reconcile(data, root, tracked):
                         (expected if diagnostic == EXPECTED else extracted).add(path)
     missing = tracked - extracted
     missing_expected = tracked - expected
+    # Official CodeQL Action init can use --no-calculate-baseline. In that
+    # documented runtime mode the exact checked-out Git source inventory is
+    # the independent expected set. Never infer provider baseline diagnostics.
+    provider_baseline_available = bool(expected)
+    use_git_expectation = official_action_no_baseline and not expected and not unresolved_expected
     return {
+        "coverage_basis": "SHA_BOUND_GIT_TRACKED" if use_git_expectation else "PROVIDER_EXPECTED_DIAGNOSTICS",
+        "provider_expected_baseline_available": provider_baseline_available,
         "tracked_count": len(tracked),
         "tracked_extracted_count": len(tracked & extracted),
         "tracked_expected_count": len(tracked & expected),
@@ -91,18 +99,30 @@ def reconcile(data, root, tracked):
         "untracked_expected_count": len(expected - tracked),
         "untracked_expected_not_extracted_count": len((expected - tracked) - extracted),
         "unresolved_expected_locations": unresolved_expected,
-        "tracked_coverage_verified": not missing and not missing_expected and not unresolved_expected,
+        "tracked_coverage_verified": not missing and not unresolved_expected and (not missing_expected or use_git_expectation),
     }
 
 
 def main():
-    if len(sys.argv) != 2:
+    official = len(sys.argv) == 4 and sys.argv[2] == "--official-action-no-baseline"
+    if len(sys.argv) != 2 and not official:
         return 2
     root = os.environ["GITHUB_WORKSPACE"].rstrip("/")
-    paths = subprocess.check_output(["git", "ls-files", "-z"], cwd=root).decode().split("\0")
+    if official:
+        sha = sys.argv[3]
+        if not re.fullmatch(r"[a-f0-9]{40}", sha):
+            return 2
+        actual = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root).decode().strip()
+        if sha != actual:
+            raise ValueError("Coverage checkout SHA mismatch")
+        subprocess.run(["git", "diff", "--quiet", "HEAD", "--", "*.kt"], cwd=root, check=True)
+    inventory = ["git", "ls-tree", "-r", "--name-only", "-z", sha] if official else ["git", "ls-files", "-z"]
+    paths = subprocess.check_output(inventory, cwd=root).decode().split("\0")
     tracked = {p for p in paths if p.endswith(".kt")}
     data = json.loads(Path(sys.argv[1]).read_text())
-    result = reconcile(data, root, tracked)
+    result = reconcile(data, root, tracked, official_action_no_baseline=official)
+    if official:
+        result['tracked_revision'] = sha
     # Only public, tracked missing names and aggregate counts; no source or SARIF upload.
     print("KOTLIN_COVERAGE_RECONCILIATION", json.dumps(result, sort_keys=True))
     return 0 if result["tracked_coverage_verified"] else 2

@@ -82,4 +82,4 @@ jobs:
           set -euo pipefail
           mapfile -d '' sarifs < <(find "$RUNNER_TEMP/tactix-codeql-results" -type f -name '*.sarif' -print0)
           test "${#sarifs[@]}" -eq 1
-          python3 tools/codeql-kotlin-coverage.py "${sarifs[0]}"
+          python3 tools/codeql-kotlin-coverage.py "${sarifs[0]}" --official-action-no-baseline "$GITHUB_SHA"
