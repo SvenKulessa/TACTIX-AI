@@ -1,0 +1,82 @@
+name: TACTIX CodeQL advanced
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: ['**']
+    types: [opened, synchronize, reopened, ready_for_review]
+  schedule:
+    - cron: '17 4 * * 1'
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  analyze:
+    if: github.repository == 'SvenKulessa/TACTIX-AI'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: actions
+            build_mode: none
+          - language: javascript-typescript
+            build_mode: none
+          - language: python
+            build_mode: none
+          - language: java-kotlin
+            build_mode: manual
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify checkout binding
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Prepare verified Android toolchain
+        if: matrix.language == 'java-kotlin'
+        run: |
+          set -euo pipefail
+          test -x "$JAVA_HOME_21_X64/bin/java"
+          printf 'JAVA_HOME=%s\n' "$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          printf '%s/bin\n' "$JAVA_HOME_21_X64" >> "$GITHUB_PATH"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print 2>/dev/null | sort -V | tail -1)"
+          test -x "$SDKMANAGER"
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --channel=3 "platforms;android-37.0"
+          printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "$SDK_ROOT" "$SDK_ROOT" >> "$GITHUB_ENV"
+          curl -fsSL https://services.gradle.org/distributions/gradle-9.3.1-bin.zip -o "$RUNNER_TEMP/gradle.zip"
+          echo "b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06  $RUNNER_TEMP/gradle.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          tools: linked
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build_mode }}
+          # Preserve the built-in default query suite (no custom exclusions).
+      - name: Build Android production and test sources without production keys
+        if: matrix.language == 'java-kotlin'
+        run: |
+          set -euo pipefail
+          umask 077
+          test ! -e debug.keystore && test ! -L debug.keystore
+          test ! -e my-upload-key.jks && test ! -L my-upload-key.jks
+          test ! -e .env && test ! -L .env
+          unset KEYSTORE_PATH STORE_PASSWORD KEY_PASSWORD FIREBASE_APPCHECK_DEBUG_TOKEN
+          trap 'rm -f -- debug.keystore' EXIT
+          keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 30 -dname "CN=CI Debug" >/dev/null 2>&1
+          "$RUNNER_TEMP/gradle-9.3.1/bin/gradle" --no-daemon --no-build-cache --rerun-tasks -Pkotlin.compiler.execution.strategy=in-process :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:${{ matrix.language }}
+          upload: always
+          output: ${{ runner.temp }}/tactix-codeql-results
+      - name: Verify tracked Kotlin coverage from local diagnostic evidence
+        if: matrix.language == 'java-kotlin'
+        run: |
+          set -euo pipefail
+          mapfile -d '' sarifs < <(find "$RUNNER_TEMP/tactix-codeql-results" -type f -name '*.sarif' -print0)
+          test "${#sarifs[@]}" -eq 1
+          python3 tools/codeql-kotlin-coverage.py "${sarifs[0]}" --official-action-no-baseline "$GITHUB_SHA"
