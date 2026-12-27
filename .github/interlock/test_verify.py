@@ -1,0 +1,167 @@
+"""Independent R1 negative tests. Inputs and oracles added during controlled completion."""
+import copy
+import importlib.util
+import io
+import tarfile
+from pathlib import Path
+import tempfile
+import unittest
+
+spec = importlib.util.spec_from_file_location("verify", Path(__file__).with_name("verify.py"))
+v = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(v)
+
+
+class Interlock(unittest.TestCase):
+    def setUp(self):
+        repo = {"id": v.REPO_ID, "full_name": v.REPO, "private": False}
+        self.pr = {"state": "open", "number": 17,
+                   "base": {"ref": "main", "sha": v.BASE, "repo": dict(repo)},
+                   "head": {"ref": v.SEEDS[17][0], "sha": "a" * 40, "repo": dict(repo)}}
+        self.event = {"repository": repo, "pull_request": self.pr, "number": 17}
+        self.ctx = dict(GITHUB_REPOSITORY=v.REPO, GITHUB_EVENT_NAME="pull_request",
+                        VERIFIER_REPO=v.REPO, VERIFIER_SHA="b" * 40, RUNNER_KIND="github-hosted",
+                        HOSTED_OS="Linux", REPO_VISIBILITY="false", GITHUB_REF="refs/pull/17/merge",
+                        GITHUB_SHA="c" * 40, GITHUB_RUN_ID="123", GITHUB_RUN_ATTEMPT="1")
+        self.b = v.bind_event(self.event, self.ctx)
+        self.refs = {"refs/heads/main": v.BASE, "refs/pull/17/head": self.b["head"],
+                     self.b["ref"]: self.b["merge"]}
+        self.d = tempfile.TemporaryDirectory()
+        self.addCleanup(self.d.cleanup)
+        self.marker = Path(self.d.name) / "once"
+        self.observed = dict(manifest=v.digest(b"manifest"), config=v.digest(b"config"),
+                             image_id=v.digest(b"config"), container="d" * 64)
+        self.receipt = dict(binding=dict(self.b), issued_at=500, **self.observed,
+                            schema="TACTIX_VERIFY_RECEIPT_V1", production="HOLD", release="SEPARATE",
+                            validations=["source", "oci", "isolation", "runtime", "fresh_refs"])
+        self.img = {"Id": v.digest(b"config"), "Config": {"Labels": {"org.tactix.binding": "key"}}}
+        self.manifest = v.digest(b"manifest")
+        self.meta = {"containerimage.descriptor": {"digest": self.manifest},
+                     "containerimage.digest": self.manifest,
+                     "containerimage.config.digest": self.img["Id"]}
+        self.proc = {"State": {"Running": True}, "Image": self.img["Id"],
+                     "Config": {"Image": self.img["Id"], "Labels": {"org.tactix.binding": "key"},
+                                "User": "10001", "Env": ["TACTIX_BUILD_SHA=" + self.b["head"]]},
+                     "HostConfig": {"Binds": [], "CapDrop": ["ALL"], "Privileged": False,
+                                    "ReadonlyRootfs": True, "NetworkMode": "none",
+                                    "SecurityOpt": ["no-new-privileges"]},
+                     "NetworkSettings": {"Networks": {"none": {}}}, "Mounts": []}
+        v.check_refs(self.b, self.refs)
+        v.check_image(self.meta, self.img, self.proc, "key")
+        v.check_isolation(self.proc, self.b["head"], [])
+
+    def rejects(self, reason):
+        return self.assertRaisesRegex(v.Denied, "^" + reason + "$")
+
+    def test_N01_workflow_changed(self):
+        expected = (v.HERE / "caller.template").read_bytes().replace(
+            b"VERIFIER_REVISION", self.b["authority"].encode())
+        v.check_caller(expected, self.b["authority"])
+        with self.rejects("WORKFLOW"):
+            v.check_caller(expected.replace(b"contents: read", b"contents: write"), self.b["authority"])
+
+    def test_N02_verifier_substituted(self):
+        with self.rejects("VERIFIER"):
+            v.check_predicate(b"substituted verifier")
+
+    def test_N03_wrong_oci_digest(self):
+        with self.rejects("OCI"):
+            v.check_image(self.meta | {"containerimage.digest": v.digest(b"wrong")},
+                          self.img, self.proc, "key")
+
+        payload = b"fixture layer"
+        config = v.encode({"architecture": "amd64"})
+        manifest = v.encode({"config": {"digest": v.digest(config)},
+                             "layers": [{"size": len(payload), "digest": v.digest(payload)}]})
+        path = self.marker.with_name("image.tar")
+        for layer in (payload, None, b"wrong content"):
+            with tarfile.open(path, "w") as archive:
+                for data in (config, manifest, layer):
+                    if data is None:
+                        continue
+                    ref = v.digest(payload if data == layer else data)
+                    entry = tarfile.TarInfo("blobs/sha256/" + ref.split(":")[1])
+                    entry.size = len(data)
+                    archive.addfile(entry, io.BytesIO(data))
+            if layer == payload:
+                v.verify_archive(path, v.digest(manifest), v.digest(config))
+            else:
+                with self.rejects("LAYER"):
+                    v.verify_archive(path, v.digest(manifest), v.digest(config))
+
+    def test_N04_foreign_run(self):
+        self.receipt["binding"]["run"] = "122"
+        with self.rejects("FOREIGN_RUN"):
+            v.consume(self.receipt, self.b, 510, self.marker, self.observed)
+
+    def test_N05_stale_head(self):
+        with self.rejects("HEAD"):
+            v.check_refs(self.b, self.refs | {"refs/pull/17/head": "e" * 40})
+
+    def test_N06_base_and_merge_drift(self):
+        for name, reason in (("refs/heads/main", "BASE"), (self.b["ref"], "MERGE")):
+            with self.subTest(name=name), self.rejects(reason):
+                v.check_refs(self.b, self.refs | {name: "f" * 40})
+
+    def test_N07_replay(self):
+        v.consume(self.receipt, self.b, 505, self.marker, self.observed)
+        with self.rejects("REPLAY"):
+            v.consume(self.receipt, self.b, 506, self.marker, self.observed)
+        with self.rejects("REPLAY"):
+            v.bind_event(self.event, self.ctx | {"GITHUB_RUN_ATTEMPT": "2"})
+
+    def test_N08_expired_receipt(self):
+        for now in (499, 621):
+            with self.rejects("STALE"):
+                v.consume(self.receipt, self.b, now, self.marker, self.observed)
+
+    def test_N09_foreign_repository(self):
+        self.pr["head"]["repo"]["id"] = 1
+        with self.rejects("REPO"):
+            v.bind_event(self.event, self.ctx)
+
+    def test_N10_secret_access(self):
+        self.proc["Config"]["Env"].append("SYNTHETIC_RESTRICTED=fixture")
+        with self.rejects("SECRET"):
+            v.check_isolation(self.proc, self.b["head"], [])
+
+    def test_N11_provider_access(self):
+        self.proc["HostConfig"]["NetworkMode"] = "bridge"
+        with self.rejects("PROVIDER"):
+            v.check_isolation(self.proc, self.b["head"], [])
+
+    def test_N12_unknown_cost(self):
+        for change in (dict(RUNNER_KIND="unknown"), dict(REPO_VISIBILITY="unknown")):
+            with self.rejects("COST"):
+                v.bind_event(self.event, self.ctx | change)
+
+    # Additional R1 cases for the NEXUS boundaries, not recovered original definitions.
+    def test_N13_header_alone_cannot_prove_image(self):
+        with self.rejects("OCI"):
+            v.check_image(self.meta, self.img, self.proc | {"Image": v.digest(b"other")}, "key")
+
+    def test_N14_pr_cannot_be_authority(self):
+        with self.rejects("AUTHORITY"):
+            v.bind_event(self.event, self.ctx | {"VERIFIER_SHA": self.b["head"]})
+
+    def test_N15_wrong_environment_ref(self):
+        with self.rejects("MERGE"):
+            v.bind_event(self.event, self.ctx | {"GITHUB_REF": "refs/heads/main"})
+
+    def test_N16_missing_runtime_evidence(self):
+        for key in ("schema", "image_id", "container", "config", "manifest"):
+            incomplete = dict(self.receipt)
+            del incomplete[key]
+            with self.subTest(key=key), self.rejects("PROOF"):
+                v.consume(incomplete, self.b, 510, self.marker, self.observed)
+        with self.rejects("PROOF"):
+            v.consume(self.receipt | {"manifest": self.observed["config"]},
+                      self.b, 510, self.marker, self.observed)
+        incomplete = copy.deepcopy(self.receipt)
+        incomplete["validations"].remove("runtime")
+        with self.rejects("PROOF"):
+            v.consume(incomplete, self.b, 510, self.marker, self.observed)
+
+
+if __name__ == "__main__":
+    unittest.main()

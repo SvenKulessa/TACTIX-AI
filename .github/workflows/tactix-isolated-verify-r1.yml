@@ -1,0 +1,80 @@
+name: TACTIX independent isolated deployment R1
+on:
+  workflow_call:
+permissions:
+  contents: read
+
+jobs:
+  verify-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify the reusable workflow source before checkout
+        env:
+          AUTHORITY: ${{ job.workflow_sha }}
+          AUTHORITY_REPO: ${{ job.workflow_repository }}
+          CANDIDATE: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$AUTHORITY_REPO" = SvenKulessa/TACTIX-AI
+          [[ "$AUTHORITY" =~ ^[0-9a-f]{40}$ ]]
+          test "$AUTHORITY" != "$GITHUB_SHA"
+          test "$AUTHORITY" != "$CANDIDATE"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ job.workflow_sha }}
+          path: authority
+          persist-credentials: false
+      - name: Confirm independent checkout
+        env:
+          AUTHORITY: ${{ job.workflow_sha }}
+        run: test "$(git -C authority rev-parse HEAD)" = "$AUTHORITY"
+      - name: Run independent rejection cases from the workflow authority
+        run: python3 -I -B authority/.github/interlock/test_verify.py -v
+
+  verified-deployment:
+    needs: verify-source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: TACTIX-VERIFY
+    concurrency:
+      group: tactix-render-evidence
+      cancel-in-progress: false
+    steps:
+      - name: Verify the reusable workflow source before checkout
+        env:
+          AUTHORITY: ${{ job.workflow_sha }}
+          AUTHORITY_REPO: ${{ job.workflow_repository }}
+          CANDIDATE: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$AUTHORITY_REPO" = SvenKulessa/TACTIX-AI
+          [[ "$AUTHORITY" =~ ^[0-9a-f]{40}$ ]]
+          test "$AUTHORITY" != "$GITHUB_SHA"
+          test "$AUTHORITY" != "$CANDIDATE"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ job.workflow_sha }}
+          path: authority
+          persist-credentials: false
+      - name: Confirm independent checkout
+        env:
+          AUTHORITY: ${{ job.workflow_sha }}
+        run: test "$(git -C authority rev-parse HEAD)" = "$AUTHORITY"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: source
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Independently build, deploy, inspect and remove the exact candidate
+        env:
+          VERIFIER_SHA: ${{ job.workflow_sha }}
+          VERIFIER_REPO: ${{ job.workflow_repository }}
+          REPO_VISIBILITY: ${{ github.event.repository.private }}
+          RUNNER_KIND: ${{ runner.environment }}
+          HOSTED_OS: ${{ runner.os }}
+        run: python3 -I -B authority/.github/interlock/verify.py
