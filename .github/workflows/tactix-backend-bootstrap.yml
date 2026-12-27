@@ -18,30 +18,72 @@ jobs:
       - name: Build exact isolated Docker candidate
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          EVENT_BASE: ${{ github.event.pull_request.base.sha }}
           HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           [[ "$HEAD_BRANCH" =~ ^tactix-ai-[a-z]+/[a-z0-9][a-z0-9._-]*-[0-9]{8}$ ]]
+          if [[ "$PR_NUMBER" == 17 || "$PR_NUMBER" == 18 ]]; then
+            test "$EVENT_BASE" = ff4cb7c20d44fe65caabfb29efc4ab85b4e683cd
+            test "$(git rev-parse HEAD:backend)" = fb0b5c4a34f207ef5770bf23f6fc6fab2cb075f2
+            test "$(git rev-parse HEAD:Dockerfile)" = 38233921527be9a5f5f40806f9309431ba454c22
+            test "$(git rev-parse HEAD:.dockerignore)" = 6340b2c1ee7afa07d0165c531ec327c91db2a8fa
+          fi
           docker build -t tactix-bootstrap-test .
-      - name: Test auth and gateway without real provider credentials
+      - name: Fetch only locked test wheels and execute the backend tests offline
         run: |
-          docker run --rm --entrypoint sh -u 0 \
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/wheels"
+          docker run --rm --entrypoint python --user "$(id -u):$(id -g)" \
+            -v "$PWD/backend/requirements-test.txt:/test.txt:ro" \
+            -v "$RUNNER_TEMP/wheels:/wheels" \
+            tactix-bootstrap-test -m pip download --no-cache-dir --require-hashes \
+            --only-binary=:all: --no-deps -d /wheels -r /test.txt
+          docker run --rm --entrypoint sh --network=none --cap-drop=ALL --read-only \
+            --security-opt=no-new-privileges --tmpfs=/tmp:rw,nosuid,size=96m \
             -v "$PWD/backend/test_gateway.py:/app/backend/test_gateway.py:ro" \
-            -v "$PWD/backend/requirements-test.txt:/tmp/requirements-test.txt:ro" \
-            tactix-bootstrap-test -c 'pip install --require-hashes --only-binary=:all: -r /tmp/requirements-test.txt && python -m pytest -q backend/test_gateway.py'
+            -v "$PWD/backend/requirements-test.txt:/test.txt:ro" \
+            -v "$RUNNER_TEMP/wheels:/wheels:ro" \
+            tactix-bootstrap-test -ec 'python -m pip install --no-cache-dir --no-index --no-deps --find-links=/wheels --target=/tmp/deps --require-hashes --only-binary=:all: -r /test.txt
+            PYTHONPATH=/tmp/deps python -B -m pytest -p no:cacheprovider -q backend/test_gateway.py'
       - name: Smoke test local isolated image
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           trap 'docker rm -f tactix-bootstrap-smoke >/dev/null 2>&1 || true' EXIT
-          docker run -d --name tactix-bootstrap-smoke -p 127.0.0.1:10000:10000 -e TACTIX_BUILD_SHA="$EXPECTED_HEAD" tactix-bootstrap-test
-          curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 5 -fsS http://127.0.0.1:10000/healthz
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:10000/readyz)" = 503
-          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer synthetic' http://127.0.0.1:10000/v1/notion/pages)" = 503
-          curl -fsS http://127.0.0.1:10000/version | python3 -c 'import json,os,sys; assert json.load(sys.stdin)=={"project":"FC-MOBILE_27","sha":os.environ["EXPECTED_HEAD"]}'
+          docker run -d --name tactix-bootstrap-smoke --network=none --read-only --cap-drop=ALL \
+            --security-opt=no-new-privileges -e TACTIX_BUILD_SHA="$EXPECTED_HEAD" tactix-bootstrap-test
+          docker run --rm -i --network=container:tactix-bootstrap-smoke --read-only --cap-drop=ALL \
+            --security-opt=no-new-privileges --user=10001:10001 --entrypoint python \
+            python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14 -IB - "$EXPECTED_HEAD" <<'PY'
+          import http.client, json, sys, time
+          for n in range(10):
+              try:
+                  c = http.client.HTTPConnection('127.0.0.1', 10000, timeout=3)
+                  c.connect()
+                  break
+              except OSError:
+                  if n == 9:
+                      raise
+                  time.sleep(0.5)
+          for path, code in [('/healthz',200),('/readyz',503),('/v1/notion/pages',503),('/version',200)]:
+              c.request('GET',path,headers={'Authorization':'Bearer synthetic'} if path.startswith('/v1/') else {})
+              r=c.getresponse()
+              data=json.loads(r.read(16384))
+              if r.status != code or (path == '/version' and data != {'project':'FC-MOBILE_27','sha':sys.argv[1]}):
+                  sys.exit('unexpected isolated bootstrap response')
+          PY
+  isolated-verification:
+    needs: backend-build
+    if: >-
+      github.event.pull_request.base.sha == 'ff4cb7c20d44fe65caabfb29efc4ab85b4e683cd' && (github.event.pull_request.number == 17 || github.event.pull_request.number == 18)
+    uses: SvenKulessa/TACTIX-AI/.github/workflows/tactix-isolated-verify-r1.yml@e4bf44b8dbf1eb58f060a6fd98f3882f1a2c68cd
   render-readback:
+    if: >-
+      ${{ !(github.event.pull_request.base.sha == 'ff4cb7c20d44fe65caabfb29efc4ab85b4e683cd' && (github.event.pull_request.number == 17 || github.event.pull_request.number == 18)) }}
     needs: backend-build
     runs-on: ubuntu-latest
     timeout-minutes: 4
