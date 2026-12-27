@@ -69,6 +69,17 @@ class Interlock(unittest.TestCase):
             v.check_image(self.meta | {"containerimage.digest": v.digest(b"wrong")},
                           self.img, self.proc, "key")
 
+        minimal = dict(self.meta)
+        del minimal["containerimage.descriptor"]
+        self.assertEqual(v.check_image(minimal, self.img, self.proc, "key"),
+                         (self.manifest, self.img["Id"]))
+        for bad in ({"containerimage.descriptor": {"digest": v.digest(b"wrong")}},
+                    {"containerimage.descriptor": None},
+                    {"containerimage.digest": self.img["Id"]},
+                    {"containerimage.digest": None},
+                    {"containerimage.config.digest": None}):
+            with self.subTest(bad=bad), self.rejects("OCI"):
+                v.check_image(minimal | bad, self.img, self.proc, "key")
         payload = b"fixture layer"
         config = v.encode({"architecture": "amd64"})
         manifest = v.encode({"config": {"digest": v.digest(config)},

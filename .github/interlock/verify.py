@@ -131,10 +131,16 @@ def bind_checkout(b, source, authority):
 
 
 def check_image(meta, image, proc, label):
-    manifest = meta["containerimage.digest"]
-    config = meta["containerimage.config.digest"]
-    require(re.fullmatch(DIGEST, manifest) and re.fullmatch(DIGEST, config)
-            and meta["containerimage.descriptor"]["digest"] == manifest, "OCI")
+    manifest = meta.get("containerimage.digest")
+    config = meta.get("containerimage.config.digest")
+    # Classic Docker can return just a config ID for both fields. That is
+    # never a manifest. Buildx may omit its descriptor. If present it must
+    # agree. The daemon archive is mandatory in both cases.
+    require(all(isinstance(x, str) and re.fullmatch(DIGEST, x) for x in (manifest, config))
+            and manifest != config, "OCI")
+    if "containerimage.descriptor" in meta:
+        desc = meta["containerimage.descriptor"]
+        require(isinstance(desc, dict) and desc.get("digest") == manifest, "OCI")
     require(image["Id"] in (manifest, config) and proc["Image"] == image["Id"], "OCI")
     require(proc["Config"]["Image"] == image["Id"] and proc["State"]["Running"], "RUNTIME")
     for obj in (image, proc):
@@ -150,6 +156,7 @@ def verify_archive(path, manifest, config):
     with tarfile.open(path, "r:") as tar:
         def read(ref):
             name = "blobs/sha256/" + ref.removeprefix("sha256:")
+            require(tar.getnames().count(name) == 1, "OCI")
             member = tar.getmember(name)
             require(member.isfile() and member.size < 1024 * 1024, "OCI")
             data = tar.extractfile(member).read()
@@ -162,12 +169,13 @@ def verify_archive(path, manifest, config):
             ref = layer["digest"]
             require(re.fullmatch(DIGEST, ref), "LAYER")
             name = "blobs/sha256/" + ref.removeprefix("sha256:")
-            require(name in tar.getnames(), "LAYER")
+            require(tar.getnames().count(name) == 1, "LAYER")
             member = tar.getmember(name)
             require(member.isfile() and member.size == layer["size"], "LAYER")
             with tar.extractfile(member) as stream:
                 actual = hashlib.file_digest(stream, "sha256").hexdigest()
             require("sha256:" + actual == ref, "LAYER")
+        print("OCI_ARCHIVE_VERIFIED", manifest, config, "layers", len(doc["layers"]), flush=True)
 
 
 def check_isolation(proc, head, image_env):
@@ -235,7 +243,12 @@ def verify(b, source, tmp):
                   "TACTIX_BUILD_SHA=" + b["head"], image_id).decode().strip()
         require(re.fullmatch("[0-9a-f]{64}", cid), "CONTAINER")
         proc = inspect("container", cid)
-        manifest, config = check_image(json.loads(meta.read_text()), image, proc, label)
+        metadata = json.loads(meta.read_text())
+        print("BUILD_EVIDENCE", "descriptor", "containerimage.descriptor" in metadata,
+              "manifest", metadata.get("containerimage.digest"),
+              "config", metadata.get("containerimage.config.digest"),
+              "image", image_id, "runtime", proc["Image"], flush=True)
+        manifest, config = check_image(metadata, image, proc, label)
         check_isolation(proc, b["head"], image["Config"]["Env"])
         archive = tmp / "image.tar"
         run("docker", "image", "save", "--output", str(archive), tag, timeout=90)

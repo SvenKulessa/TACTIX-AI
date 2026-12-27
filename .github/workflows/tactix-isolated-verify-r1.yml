@@ -35,7 +35,8 @@ jobs:
 
   verified-deployment:
     needs: verify-source
-    runs-on: ubuntu-24.04
+    # Use the same GitHub-hosted Docker/OCI image store as the candidate build.
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
       name: TACTIX-VERIFY
