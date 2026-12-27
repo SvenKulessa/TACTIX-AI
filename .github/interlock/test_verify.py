@@ -46,8 +46,9 @@ class Interlock(unittest.TestCase):
                                     "ReadonlyRootfs": True, "NetworkMode": "none",
                                     "SecurityOpt": ["no-new-privileges"]},
                      "NetworkSettings": {"Networks": {"none": {}}}, "Mounts": []}
+        self.archived = (self.manifest, self.img["Id"])
         v.check_refs(self.b, self.refs)
-        v.check_image(self.meta, self.img, self.proc, "key")
+        v.check_image(self.meta, self.img, self.proc, "key", self.archived)
         v.check_isolation(self.proc, self.b["head"], [])
 
     def rejects(self, reason):
@@ -67,38 +68,53 @@ class Interlock(unittest.TestCase):
     def test_N03_wrong_oci_digest(self):
         with self.rejects("OCI"):
             v.check_image(self.meta | {"containerimage.digest": v.digest(b"wrong")},
-                          self.img, self.proc, "key")
+                          self.img, self.proc, "key", self.archived)
 
         minimal = dict(self.meta)
         del minimal["containerimage.descriptor"]
-        self.assertEqual(v.check_image(minimal, self.img, self.proc, "key"),
+        self.assertEqual(v.check_image(minimal, self.img, self.proc, "key", self.archived),
                          (self.manifest, self.img["Id"]))
         for bad in ({"containerimage.descriptor": {"digest": v.digest(b"wrong")}},
                     {"containerimage.descriptor": None},
                     {"containerimage.digest": self.img["Id"]},
                     {"containerimage.digest": None},
+                    {"containerimage.config.digest": v.digest(b"wrong")},
                     {"containerimage.config.digest": None}):
             with self.subTest(bad=bad), self.rejects("OCI"):
-                v.check_image(minimal | bad, self.img, self.proc, "key")
+                v.check_image(minimal | bad, self.img, self.proc, "key", self.archived)
         payload = b"fixture layer"
         config = v.encode({"architecture": "amd64"})
         manifest = v.encode({"config": {"digest": v.digest(config)},
                              "layers": [{"size": len(payload), "digest": v.digest(payload)}]})
         path = self.marker.with_name("image.tar")
-        for layer in (payload, None, b"wrong content"):
+        for layer, cfg in ((payload, config), (None, config), (b"wrong content", config),
+                           (payload, None), (payload, b"wrong config")):
             with tarfile.open(path, "w") as archive:
-                for data in (config, manifest, layer):
+                for data, original in ((cfg, config), (manifest, manifest), (layer, payload)):
                     if data is None:
                         continue
-                    ref = v.digest(payload if data == layer else data)
+                    ref = v.digest(original)
                     entry = tarfile.TarInfo("blobs/sha256/" + ref.split(":")[1])
                     entry.size = len(data)
                     archive.addfile(entry, io.BytesIO(data))
-            if layer == payload:
-                v.verify_archive(path, v.digest(manifest), v.digest(config))
-            else:
-                with self.rejects("LAYER"):
-                    v.verify_archive(path, v.digest(manifest), v.digest(config))
+            if (layer, cfg) != (payload, config):
+                with self.rejects("LAYER" if layer != payload else "OCI"):
+                    v.verify_archive(path, v.digest(manifest))
+                continue
+            result = v.verify_archive(path, v.digest(manifest))
+            self.assertEqual(result, (v.digest(manifest), v.digest(config)))
+            with self.rejects("LAYER"):
+                v.verify_archive(path, v.digest(manifest), layer_count=2)
+            meta = {"containerimage.digest": result[0],
+                    "containerimage.descriptor": {"digest": result[0]}}
+            img = self.img | {"Id": result[0]}
+            proc = self.proc | {"Image": result[0],
+                               "Config": self.proc["Config"] | {"Image": result[0]}}
+            self.assertEqual(v.check_image(meta, img, proc, "key", result), result)
+            for bad in (None, v.digest(b"other config")):
+                with self.rejects("OCI"):
+                    v.check_image(meta | {"containerimage.config.digest": bad},
+                                  img, proc, "key", result)
 
     def test_N04_foreign_run(self):
         self.receipt["binding"]["run"] = "122"
@@ -149,7 +165,7 @@ class Interlock(unittest.TestCase):
     # Additional R1 cases for the NEXUS boundaries, not recovered original definitions.
     def test_N13_header_alone_cannot_prove_image(self):
         with self.rejects("OCI"):
-            v.check_image(self.meta, self.img, self.proc | {"Image": v.digest(b"other")}, "key")
+            v.check_image(self.meta, self.img, self.proc | {"Image": v.digest(b"other")}, "key", self.archived)
 
     def test_N14_pr_cannot_be_authority(self):
         with self.rejects("AUTHORITY"):

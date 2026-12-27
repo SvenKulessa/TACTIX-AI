@@ -130,12 +130,13 @@ def bind_checkout(b, source, authority):
              verifier=digest((HERE / "verify.py").read_bytes()))
 
 
-def check_image(meta, image, proc, label):
-    manifest = meta.get("containerimage.digest")
-    config = meta.get("containerimage.config.digest")
-    # Classic Docker can return just a config ID for both fields. That is
-    # never a manifest. Buildx may omit its descriptor. If present it must
-    # agree. The daemon archive is mandatory in both cases.
+def check_image(meta, image, proc, label, archive):
+    manifest, config = archive
+    require(meta.get("containerimage.digest") == manifest, "OCI")
+    # The daemon archive binds both digests. Buildx may omit a field.
+    # An explicit null, a conflict or a config-only export is never valid.
+    if "containerimage.config.digest" in meta:
+        require(meta["containerimage.config.digest"] == config, "OCI")
     require(all(isinstance(x, str) and re.fullmatch(DIGEST, x) for x in (manifest, config))
             and manifest != config, "OCI")
     if "containerimage.descriptor" in meta:
@@ -150,11 +151,12 @@ def check_image(meta, image, proc, label):
     return manifest, config
 
 
-def verify_archive(path, manifest, config):
+def verify_archive(path, manifest, *, layer_count=None):
     # Recompute the OCI manifest and config hashes from the actual daemon export.
     # No archive extraction, no artifact from another job.
     with tarfile.open(path, "r:") as tar:
         def read(ref):
+            require(isinstance(ref, str) and re.fullmatch(DIGEST, ref), "OCI")
             name = "blobs/sha256/" + ref.removeprefix("sha256:")
             require(tar.getnames().count(name) == 1, "OCI")
             member = tar.getmember(name)
@@ -163,8 +165,11 @@ def verify_archive(path, manifest, config):
             require(digest(data) == ref, "OCI")
             return json.loads(data)
         doc = read(manifest)
-        require(doc["config"]["digest"] == config and doc["layers"], "OCI")
+        config = doc["config"]["digest"]
+        require(config != manifest and doc["layers"], "OCI")
         require(read(config)["architecture"] == "amd64", "OCI")
+        if layer_count is not None:
+            require(len(doc["layers"]) == layer_count, "LAYER")
         for layer in doc["layers"]:
             ref = layer["digest"]
             require(re.fullmatch(DIGEST, ref), "LAYER")
@@ -175,7 +180,7 @@ def verify_archive(path, manifest, config):
             with tar.extractfile(member) as stream:
                 actual = hashlib.file_digest(stream, "sha256").hexdigest()
             require("sha256:" + actual == ref, "LAYER")
-        print("OCI_ARCHIVE_VERIFIED", manifest, config, "layers", len(doc["layers"]), flush=True)
+        return manifest, config
 
 
 def check_isolation(proc, head, image_env):
@@ -246,13 +251,16 @@ def verify(b, source, tmp):
         metadata = json.loads(meta.read_text())
         print("BUILD_EVIDENCE", "descriptor", "containerimage.descriptor" in metadata,
               "manifest", metadata.get("containerimage.digest"),
-              "config", metadata.get("containerimage.config.digest"),
+              "config", metadata.get("containerimage.config.digest", "omitted"),
               "image", image_id, "runtime", proc["Image"], flush=True)
-        manifest, config = check_image(metadata, image, proc, label)
         check_isolation(proc, b["head"], image["Config"]["Env"])
         archive = tmp / "image.tar"
         run("docker", "image", "save", "--output", str(archive), tag, timeout=90)
-        verify_archive(archive, manifest, config)
+        archived = verify_archive(archive, metadata.get("containerimage.digest"),
+                                  layer_count=len(image["RootFS"]["Layers"]))
+        manifest, config = check_image(metadata, image, proc, label, archived)
+        print("OCI_ARCHIVE_VERIFIED", manifest, config, "layers",
+              len(image["RootFS"]["Layers"]), flush=True)
         # Probe from a separate digest-pinned image sharing only the isolated network.
         # Both mount sources are immutable verifier inputs, never the candidate tree.
         (tmp / "predicate.py").chmod(0o444)
@@ -266,7 +274,7 @@ def verify(b, source, tmp):
         require(after["Id"] == cid and after["RestartCount"] == 0
                 and after["State"]["StartedAt"] == proc["State"]["StartedAt"], "RESTART")
         final_manifest, final_config = check_image(json.loads(meta.read_text()),
-                                                   inspect("image", image_id), after, label)
+                                                   inspect("image", image_id), after, label, archived)
         observed = dict(manifest=final_manifest, config=final_config,
                         image_id=after["Image"], container=after["Id"])
         check_isolation(after, b["head"], image["Config"]["Env"])
