@@ -80,7 +80,7 @@ jobs:
     needs: backend-build
     if: >-
       github.event.pull_request.base.sha == 'ff4cb7c20d44fe65caabfb29efc4ab85b4e683cd' && (github.event.pull_request.number == 17 || github.event.pull_request.number == 18)
-    uses: SvenKulessa/TACTIX-AI/.github/workflows/tactix-isolated-verify-r1.yml@e4bf44b8dbf1eb58f060a6fd98f3882f1a2c68cd
+    uses: SvenKulessa/TACTIX-AI/.github/workflows/tactix-isolated-verify-r1.yml@219967801cfc13ed1688407cf7d823dfd894373e
   render-readback:
     if: >-
       ${{ !(github.event.pull_request.base.sha == 'ff4cb7c20d44fe65caabfb29efc4ab85b4e683cd' && (github.event.pull_request.number == 17 || github.event.pull_request.number == 18)) }}
