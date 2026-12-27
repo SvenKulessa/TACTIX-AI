@@ -41,13 +41,13 @@ class Cluster:
         self.pg_env = {k: v for k, v in os.environ.items() if k.startswith("PG")}
         for key in self.pg_env:
             del os.environ[key]
-        password_file = self.root / "init.pw"
-        password_file.write_text(self.password + "\n", encoding="ascii")
-        try:
-            self.command("initdb", "--no-locale", "-E", "UTF8", "-U", "postgres",
-                         "--auth=scram-sha-256", f"--pwfile={password_file}")
-        finally:
-            password_file.unlink()
+        # Pass the one-use credential via an anonymous pipe, never a disk file or argv.
+        subprocess.run(
+            [self.bin / "initdb", "-D", self.data, "--no-locale", "-E", "UTF8",
+             "-U", "postgres", "--auth=scram-sha-256", "--pwfile=/dev/stdin"],
+            input=(self.password + "\n").encode("ascii"), env=self.env, check=True,
+            stdout=subprocess.DEVNULL, timeout=30,
+        )
         self.command("pg_ctl", "-l", self.root / "server.log", "-w", "-o",
                      f"-h 127.0.0.1 -p {self.port} -c unix_socket_directories=''", "start")
         self.started = True
