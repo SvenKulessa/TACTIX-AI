@@ -1,0 +1,45 @@
+name: TACTIX M11 synthetic ledger tests
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'backend/finops_m11/**'
+      - '.github/workflows/tactix-m11-fixtures.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  m11-fixtures:
+    if: >-
+      github.repository == 'SvenKulessa/TACTIX-AI' &&
+      github.event.repository.private == false &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'tactix-ai-forge/m11-finops-e17-6-20261226'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Run all 12 fixtures against the exact PR head without provider access
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          printf 'head=%s base=%s merge=%s\n' "$HEAD_SHA" "$BASE_SHA" "$GITHUB_SHA"
+          git ls-tree -r HEAD -- backend/finops_m11
+          test -d backend/finops_m11 && test ! -L backend/finops_m11 && test ! -L backend
+          docker run --rm --network=none --read-only --cap-drop=ALL \
+            --security-opt=no-new-privileges --pids-limit=64 --memory=512m \
+            --user=10001:10001 --tmpfs=/tmp:rw,noexec,nosuid,size=64m \
+            --mount "type=bind,src=$GITHUB_WORKSPACE/backend/finops_m11,dst=/suite,readonly" \
+            --workdir /suite --entrypoint python \
+            python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14 \
+            -IB -m unittest discover -s /suite -p 'test_*.py' -v 2>&1 | tee "$RUNNER_TEMP/m11.log"
+          grep -Eq '^Ran 12 tests in ' "$RUNNER_TEMP/m11.log"
+          grep -Fxq 'OK' "$RUNNER_TEMP/m11.log"

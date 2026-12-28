@@ -1,11 +1,13 @@
 import multiprocessing as mp
+import sqlite3
 import tempfile
 import unittest
 from concurrent.futures import ProcessPoolExecutor
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
-from guard import Guard, Denied, initialize, MCPAdapter, LIMIT, PROJECT, MODEL, PROCESSES
+from guard import Guard, Denied, initialize, MCPAdapter, LIMIT, PROJECT, MODEL, PRICE, PROCESSES
 
 
 def configure_worker(start):
@@ -41,16 +43,35 @@ class TransactionTests(unittest.TestCase):
             jobs = [pool.submit(race, self.path, k, amount) for k in ids]
             return [j.result(timeout=30) for j in jobs]
 
+    def read_ledger(self, query):
+        # The worker pool has exited. Verify committed state using a fresh read-only handle.
+        with closing(sqlite3.connect(self.path.as_uri() + "?mode=ro", uri=True)) as db:
+            return db.execute(query).fetchall()
+
     def test_budget_race(self):
-        results = self.compete(list("abcdef"), 1_000_000)
+        ids = list("abcdef")
+        results = self.compete(ids, 1_000_000)
         self.assertEqual(results.count("RESERVED_SYNTHETIC"), 4)
         self.assertEqual(results.count("DENIED"), 2)
-        self.assertEqual(len(self.g.recover()), 4)
+        accepted = [key for key, result in zip(ids, results) if result == "RESERVED_SYNTHETIC"]
+        self.assertEqual(Guard(self.path).recover(), sorted(accepted))
+        totals = self.read_ledger("""
+            SELECT COUNT(*), SUM(reserved), COUNT(actual), COUNT(receipt), COUNT(closed)
+            FROM ledger
+        """)
+        self.assertEqual(LIMIT, 4_000_000)
+        self.assertEqual(totals, [(4, LIMIT, 0, 0, 0)])
 
     def test_same_id_race(self):
         results = self.compete(["same"] * 6, 1)
         self.assertEqual(results.count("RESERVED_SYNTHETIC"), 1)
         self.assertEqual(results.count("REPLAY_HELD"), 5)
+        self.assertEqual(Guard(self.path).recover(), ["same"])
+        rows = self.read_ledger("""
+            SELECT id, process, model, price_ref, units, reserved, actual, receipt, closed
+            FROM ledger
+        """)
+        self.assertEqual(rows, [("same", "chat", MODEL, PRICE, 1, 1, None, None, None)])
 
     def test_lost_reply_and_changed_retry(self):
         self.reserve("a", LIMIT)
