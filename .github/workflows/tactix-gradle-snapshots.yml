@@ -33,12 +33,12 @@ jobs:
         with:
           persist-credentials: false
           path: fixed
-          ref: 1b54472b05b870d14cb8fa32a7e482ef85b1a867
+          ref: 9b0979ddd31bf69f0c2d01753ef24dad6d2ed6c6
       - name: Check Gradle 9.3.1 plugin and app configurations and cached binaries
         run: |
           set -euo pipefail
           test "$(git -C base rev-parse HEAD)" = "e017241e98d62c3952e7ef6e26aaa7586bf4aaa1"
-          test "$(git -C fixed rev-parse HEAD)" = "1b54472b05b870d14cb8fa32a7e482ef85b1a867"
+          test "$(git -C fixed rev-parse HEAD)" = "9b0979ddd31bf69f0c2d01753ef24dad6d2ed6c6"
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
           java -version
@@ -61,6 +61,6 @@ jobs:
             if [ "$name" = fixed ]; then export INSPECT_FIXED=true; fi
             export REPORT_PATH="$RUNNER_TEMP/$name.json"
             /tmp/gradle-9.3.1/bin/gradle --no-daemon --no-configuration-cache --no-build-cache \
-              -I "$GITHUB_WORKSPACE/.github/verification/paths.gradle" -p "$name" :inspectSelectedModules
+              -I "$GITHUB_WORKSPACE/.github/verification/paths.gradle" -p "$name" :inspectSelectedModules :app:inspectSelectedModules
           done
           python3 -IB .github/verification/check_files.py

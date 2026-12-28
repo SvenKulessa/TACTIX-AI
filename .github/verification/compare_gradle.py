@@ -15,7 +15,9 @@ ROOT = "https://api.github.com/repos/" + REPO + "/actions/"
 PINS = {
     "main": (52236188567, 18025093750, "e017241e98d62c3952e7ef6e26aaa7586bf4aaa1",
              "5393da5291cbfba211db9eac5f31f1c418901396a335144bc4dca0847bdbcb6a"),
-    "candidate": (52252849618, 18031548628, "1b54472b05b870d14cb8fa32a7e482ef85b1a867", "06229d7901f3a16a4acec7d9280afe8b241b6b87ff750a62dd51db46a4b9c306"),
+    "candidate": (52254759534, 18033291653, "34fecbee5bf06e04f7032127109d405248b3978a", "f951ac0c71d56f6f68860146966203d7dfb0f754fe29c66ecfe00d1ea98935d4"),
+    "squash": (52267971483, 18037178872, "493e333d2432139cbff88fddc9f218cd732a4c50", "e02d5f22a2f125dcd03e54dd107be0089d207b60707243e1fadc9588ca480013"),
+    "current": (52274783803, 18042430943, "9b0979ddd31bf69f0c2d01753ef24dad6d2ed6c6", "6167984de73048f71ebe4bb08f61ae42d2d517628e675b0928e5e950c63fcec6"),
 }
 VERSIONS = {
     "org.jdom:jdom2": "2.0.6.1",
@@ -98,7 +100,10 @@ def read_artifact(pin):
 
 
 def compare():
-    (before, left), (after, right) = [read_artifact(x) for x in PINS.values()]
+    (before, left), (after, right), squash, current = [read_artifact(x) for x in PINS.values()]
+    check(squash == current == (after, right), "PR versus squash versus current graph drift")
+    print("EQUAL_GRAPHS", "candidate", "squash", "current")
+    check(after.get("org.checkerframework:checker-qual") == {"3.43.0"}, "Checker Qual drift")
     check(left == right and before.keys() == after.keys(), "per-manifest module drift")
     print("MATCHING_INVENTORIES", len(left))
     for module in ("org.checkerframework:checker-qual", "org.jspecify:jspecify"):
@@ -120,7 +125,7 @@ def compare():
             check(after[k] == {"1.86"}, "Bouncy Castle alignment")
     check(not issues, "unexpected selected versions")
     selected = sorted((key, v) for key, values in after.items() for v in values
-                      if key in VERSIONS or key == "org.bouncycastle:bcutil-jdk18on"
+                      if key in VERSIONS or key in {"org.bouncycastle:bcutil-jdk18on", "org.checkerframework:checker-qual"}
                       or v not in before[key])
     with open(os.path.join(os.environ["RUNNER_TEMP"], "selected.json"), "x") as out:
         json.dump(selected, out)
