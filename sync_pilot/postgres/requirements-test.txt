@@ -1,0 +1,2 @@
+psycopg==3.3.3 --hash=sha256:f96525a72bcfade6584ab17e89de415ff360748c766f0106959144dcbb38c698
+typing-extensions==4.16.0 ; python_version < '3.13' --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8
