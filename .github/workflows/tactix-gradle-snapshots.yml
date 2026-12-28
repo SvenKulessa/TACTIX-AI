@@ -1,0 +1,26 @@
+name: Verify the Android dependency snapshots
+on:
+  push:
+    branches: ['tactix-ai-forge/verify-dependencies-20261228']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare-snapshots:
+    if: github.repository == 'SvenKulessa/TACTIX-AI' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Compare original Gradle submissions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -IB .github/verification/compare_gradle.py
+      - name: Verify published binaries and license metadata
+        run: python3 -IB .github/verification/compare_gradle.py --provenance
