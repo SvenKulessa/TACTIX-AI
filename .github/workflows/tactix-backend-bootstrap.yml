@@ -25,9 +25,9 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           [[ "$HEAD_BRANCH" =~ ^tactix-ai-[a-z]+/[a-z0-9][a-z0-9._-]*-[0-9]{8}$ ]]
-          if [[ "$PR_NUMBER" == 19 ]]; then
-            test "$HEAD_BRANCH" = tactix-ai-forge/supabase-e01-20261228
-            test "$EVENT_BASE" = 37809c1e9395fe8ad56901f624f8ffbde2824b29
+          if [[ "$PR_NUMBER" == 20 ]]; then
+            test "$HEAD_BRANCH" = tactix-ai-forge/dependency-security-20261228
+            test "$EVENT_BASE" = e017241e98d62c3952e7ef6e26aaa7586bf4aaa1
             test "$(git rev-parse HEAD:backend)" = fb0b5c4a34f207ef5770bf23f6fc6fab2cb075f2
             test "$(git rev-parse HEAD:Dockerfile)" = 38233921527be9a5f5f40806f9309431ba454c22
             test "$(git rev-parse HEAD:.dockerignore)" = 6340b2c1ee7afa07d0165c531ec327c91db2a8fa
@@ -80,11 +80,11 @@ jobs:
   isolated-verification:
     needs: backend-build
     if: >-
-      github.event.pull_request.base.sha == '37809c1e9395fe8ad56901f624f8ffbde2824b29' && github.event.pull_request.number == 19
-    uses: SvenKulessa/TACTIX-AI/.github/workflows/tactix-isolated-verify-r1.yml@647c33fa119f91b10c417b91b46e38c7d703fc5a
+      github.event.pull_request.base.sha == 'e017241e98d62c3952e7ef6e26aaa7586bf4aaa1' && github.event.pull_request.number == 20
+    uses: SvenKulessa/TACTIX-AI/.github/workflows/tactix-isolated-verify-r1.yml@0688bbd6c2f6750fd41eb7db06a2f57259870716
   render-readback:
     if: >-
-      ${{ !(github.event.pull_request.base.sha == '37809c1e9395fe8ad56901f624f8ffbde2824b29' && github.event.pull_request.number == 19) }}
+      ${{ !(github.event.pull_request.base.sha == 'e017241e98d62c3952e7ef6e26aaa7586bf4aaa1' && github.event.pull_request.number == 20) }}
     needs: backend-build
     runs-on: ubuntu-latest
     timeout-minutes: 4
