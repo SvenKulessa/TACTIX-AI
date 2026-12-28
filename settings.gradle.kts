@@ -33,7 +33,9 @@ gradle.lifecycle.beforeProject {
     "org.jdom:jdom2" to "2.0.6.1",
     "org.bouncycastle:bcprov-jdk18on" to "1.86",
     "org.bouncycastle:bcpkix-jdk18on" to "1.86",
-    "org.bouncycastle:bcutil-jdk18on" to "1.86"
+    "org.bouncycastle:bcutil-jdk18on" to "1.86",
+    // Keep the AGP classpath at 3.43.0 when Guava stops raising the TensorFlow Lite request.
+    "org.checkerframework:checker-qual" to "3.43.0"
   )
   listOf(buildscript.configurations, configurations).forEach { container ->
     container.configureEach {
