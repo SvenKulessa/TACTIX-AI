@@ -7,6 +7,10 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
   schedule:
     - cron: '17 4 * * 1'
+# Coalesce fresh submissions of the same PR; keep explicit reruns and non-PR scans independent.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && github.run_attempt == 1 && format('tactix-codeql-pr-{0}', github.event.pull_request.number) || format('tactix-codeql-run-{0}-{1}', github.run_id, github.run_attempt) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.run_attempt == 1 }}
 permissions:
   contents: read
   security-events: write
