@@ -77,27 +77,39 @@ def read_artifact(pin):
               and files[0].file_size < 32 * 1024 * 1024, "archive content")
         doc = json.loads(archive.read(files[0]))
     check(doc.get("sha") == sha, "snapshot SHA")
-    result = {}
-    for manifest in doc["manifests"].values():
+    result, groups = {}, {}
+    for name, manifest in doc["manifests"].items():
+        members = groups.setdefault(name, set())
+        edges = sorted({dep.get("package_url", "") for dep in manifest["resolved"].values()
+                        if any("checker-qual" in link for link in dep.get("dependencies", []))})
+        print("CHECKER_EDGE", sha, [u for u in edges if re.fullmatch(r"pkg:maven/[\w.-]+/[\w.-]+@[\w.+-]+", u)])
         for dep in manifest["resolved"].values():
             purl = urllib.parse.unquote(dep.get("package_url", ""))
             found = re.fullmatch(r"pkg:maven/([\w.-]+)/([\w.-]+)@([\w.+-]+)(?:[?#].*)?", purl)
             if found:
                 group, artifact, version = found.groups()
-                result.setdefault(group + ":" + artifact, set()).add(version)
+                key = group + ":" + artifact
+                members.add(key)
+                result.setdefault(key, set()).add(version)
+            else:
+                check(not purl.startswith("pkg:maven/"), "unknown Maven coordinate")
     print("SNAPSHOT", sha, "sha256:" + digest, "modules", len(result))
-    return result
+    return result, groups
 
 
 def compare():
-    before, after = [read_artifact(x) for x in PINS.values()]
+    (before, left), (after, right) = [read_artifact(x) for x in PINS.values()]
+    check(left == right and before.keys() == after.keys(), "per-manifest module drift")
+    print("MATCHING_INVENTORIES", len(left))
+    for module in ("org.checkerframework:checker-qual", "org.jspecify:jspecify"):
+        print("COMPANION", module, sorted(before.get(module, set())), sorted(after.get(module, set())))
     check(len(before) > 100 and len(after) > 100, "truncated inventory")
     print("INVENTORY", "removed", len(before.keys() - after.keys()), "new", len(after.keys() - before.keys()))
     issues = []
     for key, floor in sorted(VERSIONS.items()):
         old, new = before.get(key, set()), after.get(key, set())
         allowed = {floor} if key != "com.google.guava:guava" else {floor + "-jre", floor + "-android"}
-        ok = bool(old and new) and new <= allowed
+        ok = bool(old and new) and new == allowed
         print("MODULE", key, sorted(old), "=>", sorted(new), "OK" if ok else "REVIEW")
         if not ok:
             issues.append(key)
@@ -107,6 +119,11 @@ def compare():
         if k == "org.bouncycastle:bcutil-jdk18on":
             check(after[k] == {"1.86"}, "Bouncy Castle alignment")
     check(not issues, "unexpected selected versions")
+    selected = sorted((key, v) for key, values in after.items() for v in values
+                      if key in VERSIONS or key == "org.bouncycastle:bcutil-jdk18on"
+                      or v not in before[key])
+    with open(os.path.join(os.environ["RUNNER_TEMP"], "selected.json"), "x") as out:
+        json.dump(selected, out)
     print("RESOLUTION_VERIFIED", len(VERSIONS), "module families")
 
 
@@ -143,15 +160,25 @@ def provenance():
         return licenses(parent.findtext("{*}groupId") + ":" + parent.findtext("{*}artifactId"),
                         parent.findtext("{*}version"), depth+1)
 
-    inventory = {**VERSIONS, "org.bouncycastle:bcutil-jdk18on": "1.86"}
-    inventory["com.google.guava:guava"] += "-jre"
-    for key, version in sorted(inventory.items()):
-        jar = path(key, version) + ".jar"
-        first, mirror = [hashlib.sha256(get(base, jar, 32 * 2**20)).hexdigest() for base in bases]
+    with open(os.path.join(os.environ["RUNNER_TEMP"], "selected.json")) as src:
+        inventory = json.load(src)
+    check(15 <= len(inventory) <= 100, "unexpected artifact inventory")
+    expectations = {}
+    for key, version in inventory:
+        location = path(key, version)
+        pom = get(bases[0], location + ".pom", 2**20)
+        check(b"<!DOCTYPE" not in pom and b"<!ENTITY" not in pom, "POM markup")
+        packaging = ET.fromstring(pom).findtext("{*}packaging", "jar")
+        check(packaging in ("jar", "bundle", "pom", "aar"), "unknown packaging")
+        ext = "jar" if packaging == "bundle" else packaging
+        first, mirror = [hashlib.sha256(get(base, location + "." + ext, 32 * 2**20)).hexdigest() for base in bases]
         check(first == mirror, "mirror mismatch")
         names = licenses(key, version)
-        print("VERIFIED_PUBLISHED", key, version, first, json.dumps(names, ensure_ascii=True)[:300])
+        expectations[key + ":" + version] = first
+        print("VERIFIED_PUBLISHED", key, version, ext, first, json.dumps(names, ensure_ascii=True)[:300])
     print("PROVENANCE", len(inventory))
+    with open(os.path.join(os.environ["RUNNER_TEMP"], "expected.json"), "x") as out:
+        json.dump(expectations, out)
 
 
 if __name__ == "__main__":

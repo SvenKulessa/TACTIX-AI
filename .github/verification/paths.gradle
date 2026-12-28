@@ -1,0 +1,51 @@
+// Temporary inspection on the isolated audit runner, never part of the application.
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.result.UnresolvedDependencyResult
+
+gradle.projectsEvaluated {
+    def root = gradle.rootProject
+    root.tasks.register('inspectSelectedModules') {
+        doLast {
+            def app = root.project(':app')
+            def graphs = ['buildscript':root.buildscript.configurations.getByName('classpath')]
+            for (def name in ['debugRuntimeClasspath','releaseRuntimeClasspath',
+                          'debugAndroidTestRuntimeClasspath','debugUnitTestRuntimeClasspath']) {
+                graphs[name] = app.configurations.getByName(name)
+            }
+            app.configurations.findAll {
+                it.canBeResolved && it.name.toLowerCase(Locale.ROOT).contains('utp')
+            }.each { graphs[it.name] = it }
+            def wanted = new groovy.json.JsonSlurper().parse(
+                new File(System.getenv('RUNNER_TEMP'), 'expected.json')).keySet()
+            def selected = []
+            graphs.each { label, cfg ->
+                def result = cfg.incoming.resolutionResult
+                def failures = result.allDependencies.findAll { it instanceof UnresolvedDependencyResult }
+                if (!failures.empty) {
+                    failures.take(3).each { println("UNRESOLVED " + label + " " + it.requested.displayName) }
+                    throw new GradleException("Incomplete resolution: " + label)
+                }
+                if (System.getenv('INSPECT_FIXED') == 'true') {
+                    def view = cfg.incoming.artifactView { spec ->
+                        spec.componentFilter { c ->
+                            c instanceof ModuleComponentIdentifier && wanted.contains(c.displayName)
+                        }
+                    }
+                    println("CACHE_INPUT " + label + " " + view.files.files.size())
+                }
+                result.allComponents.each { node ->
+                    def id = node.id
+                    if (id instanceof ModuleComponentIdentifier) {
+                        selected.add([label, id.group + ':' + id.module, id.version])
+                        if (id.module in ['checker-qual', 'guava']) {
+                            println("ORIGIN " + label + " " + id.displayName + " via " +
+                                    node.dependents.collect { it.from.id.displayName }.unique().sort().take(6))
+                        }
+                    }
+                }
+            }
+            println("CLASSPATH_COUNT " + graphs.size())
+            new File(System.getenv('REPORT_PATH')).text = groovy.json.JsonOutput.toJson(selected)
+        }
+    }
+}
