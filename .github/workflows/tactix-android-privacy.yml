@@ -42,15 +42,15 @@ jobs:
           "$SDKMANAGER" --sdk_root="$SDK_ROOT" --list --channel=3 > /tmp/sdk-packages.txt
           grep -E 'platforms;android-' /tmp/sdk-packages.txt || true
           "$SDKMANAGER" --sdk_root="$SDK_ROOT" --channel=3 "platforms;android-37.0"
-          curl -fsSL https://services.gradle.org/distributions/gradle-9.3.1-bin.zip -o /tmp/gradle.zip
-          # Independently pinned official Gradle 9.3.1 binary distribution checksum.
-          echo "b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06  /tmp/gradle.zip" | sha256sum -c -
+          curl -fsSL https://services.gradle.org/distributions/gradle-9.6.0-bin.zip -o /tmp/gradle.zip
+          # Independently pinned official Gradle 9.6.0 binary distribution checksum.
+          echo "bbaeb2fef8710818cf0e261201dab964c572f92b942812df0c3620d62a529a01  /tmp/gradle.zip" | sha256sum -c -
           unzip -q /tmp/gradle.zip -d /tmp
           test ! -e debug.keystore && test ! -L debug.keystore
           trap 'rm -f -- debug.keystore' EXIT
           umask 077
           keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 30 -dname "CN=CI Debug"
-          /tmp/gradle-9.3.1/bin/gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
+          /tmp/gradle-9.6.0/bin/gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
       - name: Verify merged Android backup policy
         run: |
           set -euo pipefail
